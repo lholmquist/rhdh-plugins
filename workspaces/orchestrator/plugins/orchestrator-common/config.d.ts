@@ -76,13 +76,33 @@ export interface Config {
         path?: string;
       };
     };
-    dataIndexService: {
+    /**
+     * Legacy single Data Index service configuration. Mutually exclusive with
+     * `dataIndexServices`.
+     */
+    dataIndexService?: {
       /**
        * URL of the Data Index service.
        * Example: http://localhost:8099
        */
       url: string;
     };
+    /**
+     * Data Index service configurations. Mutually exclusive with the legacy
+     * `dataIndexService` setting.
+     */
+    dataIndexServices?: Array<{
+      /** Stable identifier used to distinguish this source from other Data Index services. */
+      id: string;
+      /** Display name for this Data Index service. */
+      name: string;
+      /** Base URL of the Data Index service. */
+      url: string;
+      /** Optional longer explanation of the source (truncated to 500 characters). */
+      description?: string;
+      /** Optional OSL version label supplied by the operator. */
+      oslVersion?: string;
+    }>;
     /**
      * Public values available to form widget templates through `rjsfConfig.<key>`.
      * Supports both flat strings and nested objects for organizing widget-specific parameters.
