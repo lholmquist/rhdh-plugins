@@ -39,16 +39,88 @@ import { randomUUID } from 'node:crypto';
 import { OrchestratorKafkaServiceOptions } from '../types/kafka';
 import { Pagination } from '../types/pagination';
 import { DataIndexService } from './DataIndexService';
+import type {
+  DataIndexServiceRegistry,
+  DataIndexServiceSource,
+} from './DataIndexServiceRegistry';
 import { getWorkflowRunStats, groupByProcessIdAndVersion } from './Helper';
+
+interface WorkflowOverviewCandidate {
+  overview: WorkflowOverview;
+  sortValue: unknown;
+}
+
+function compareWorkflowOverviewCandidates(
+  left: WorkflowOverviewCandidate,
+  right: WorkflowOverviewCandidate,
+  sortField?: string,
+  order?: string,
+): number {
+  if (sortField) {
+    const leftValue = left.sortValue;
+    const rightValue = right.sortValue;
+    let comparison = 0;
+
+    if (leftValue === undefined || leftValue === null) {
+      comparison = rightValue === undefined || rightValue === null ? 0 : 1;
+    } else if (rightValue === undefined || rightValue === null) {
+      comparison = -1;
+    } else if (
+      typeof leftValue === 'number' &&
+      typeof rightValue === 'number'
+    ) {
+      comparison = leftValue - rightValue;
+    } else {
+      comparison = String(leftValue).localeCompare(
+        String(rightValue),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      );
+    }
+
+    if (comparison !== 0) {
+      if (
+        leftValue === undefined ||
+        leftValue === null ||
+        rightValue === undefined ||
+        rightValue === null
+      ) {
+        return comparison;
+      }
+      return order?.toUpperCase() === 'DESC' ? -comparison : comparison;
+    }
+  }
+
+  const sourceOrder = (left.overview.sourceId ?? '').localeCompare(
+    right.overview.sourceId ?? '',
+  );
+  return (
+    sourceOrder ||
+    left.overview.workflowId.localeCompare(right.overview.workflowId)
+  );
+}
 
 export class SonataFlowService {
   private readonly orchestratorKafkaImpl?: Kafka;
   private readonly orchestratorKafkaMessageKey?: string;
+  private readonly dataIndexSources: readonly DataIndexServiceSource[];
+  private readonly primaryDataIndexSource: DataIndexServiceSource;
   constructor(
     private readonly dataIndexService: DataIndexService,
     private readonly logger: LoggerService,
     private readonly kafkaServiceOptions?: OrchestratorKafkaServiceOptions,
+    dataIndexServiceRegistry?: DataIndexServiceRegistry,
   ) {
+    this.primaryDataIndexSource = dataIndexServiceRegistry?.primarySource ?? {
+      id: 'default',
+      name: 'Data Index',
+      url: '',
+      dataIndexService,
+    };
+    this.dataIndexSources = dataIndexServiceRegistry?.sources ?? [
+      this.primaryDataIndexSource,
+    ];
+
     // If there are kafkaServiceOptions, then do the implemntation
     if (this.kafkaServiceOptions) {
       this.orchestratorKafkaMessageKey =
@@ -105,21 +177,29 @@ export class SonataFlowService {
 
   public async fetchWorkflowOverviews(args: {
     definitionIds?: string[];
+    workflowReferences?: Array<{ sourceId: string; definitionId: string }>;
     pagination?: Pagination;
     filter?: Filter;
     targetEntity?: string;
   }): Promise<WorkflowOverview[] | undefined> {
-    const { definitionIds, pagination, filter, targetEntity } = args;
-    const workflowInfos = await this.dataIndexService.fetchWorkflowInfos({
+    const {
       definitionIds,
+      workflowReferences,
       pagination,
       filter,
-    });
-    if (!workflowInfos?.length) {
-      return [];
+      targetEntity,
+    } = args;
+    const isMultiSource = this.dataIndexSources.length > 1;
+    let dataIndexPagination = pagination;
+    if (isMultiSource) {
+      dataIndexPagination = undefined;
+      if (pagination?.sortField) {
+        dataIndexPagination = {
+          sortField: pagination.sortField,
+          order: pagination.order,
+        };
+      }
     }
-
-    const statsDefinitionIds = workflowInfos.map(info => info.id);
     const instancesFilter: Filter | undefined = targetEntity
       ? {
           field: 'variables',
@@ -131,81 +211,112 @@ export class SonataFlowService {
         }
       : undefined;
 
-    // Fetch instances by workflow definition id. Do not reuse the overview
-    // filter here: entity overview passes `id IN [workflowIds]`, which applies
-    // to definitions but would match instance ids when querying instances.
-    const instances = await this.dataIndexService.fetchInstances({
-      definitionIds: statsDefinitionIds,
-      filter: instancesFilter,
-    });
+    const candidatesBySource = await Promise.all(
+      this.dataIndexSources.map(async source => {
+        const sourceDefinitionIds = workflowReferences
+          ? workflowReferences
+              .filter(reference => reference.sourceId === source.id)
+              .map(reference => reference.definitionId)
+          : definitionIds;
 
-    // This will have all the workflows, so we need to group by workflow id
-    // and then we can get the success ratio for each workflow
-    // And also find the amount of runs for the 30 day window
-
-    // First we ned to group the data by processId and version
-    // Result will look something like this:
-    /**
-     * {
-     *  'workflowId-version': [processInstance1, processInstance2, ...],
-     *  'workflowId-version': [processInstance1, processInstance2, ...],
-     *  ...
-     * }
-     */
-    const groupedData = groupByProcessIdAndVersion(instances);
-
-    // Then we need to calculate the success rate for each processId and get the amount of runs for the last 30 days
-    // Result will look something like this:
-    /**
-      [
-        {
-          processIdVersion: 'quarkus-backend-1.0',
-          successCount: 1,
-          errorCount: 0,
-          totalCount: 1,
-          successRatio: 1,
-          runsLastMonth: 1
-        },
-        {
-          processIdVersion: 'random-success-or-error-1.0',
-          successCount: 1,
-          errorCount: 1,
-          totalCount: 2,
-          successRatio: 0.5833333333333334,
-          runsLastMonth: 12
+        if (workflowReferences && sourceDefinitionIds?.length === 0) {
+          return [];
         }
-      ]
-     */
-    const worflowInstanceStats = getWorkflowRunStats(groupedData);
 
-    const items = await Promise.all(
-      workflowInfos
-        .filter(info => info.source)
-        .map(info =>
-          this.fetchWorkflowOverviewBySource(info.source!, targetEntity),
-        ),
+        try {
+          const workflowInfos =
+            await source.dataIndexService.fetchWorkflowInfos({
+              definitionIds: sourceDefinitionIds,
+              pagination: dataIndexPagination,
+              filter,
+            });
+          if (!workflowInfos.length) {
+            return [];
+          }
+
+          // Do not reuse the overview filter for instances: it filters process
+          // definitions, while entity-scoped run statistics filter variables.
+          const instances = await source.dataIndexService.fetchInstances({
+            definitionIds: workflowInfos.map(info => info.id),
+            filter: instancesFilter,
+          });
+          const workflowInstanceStats = getWorkflowRunStats(
+            groupByProcessIdAndVersion(instances),
+          );
+
+          const items = await Promise.all(
+            workflowInfos
+              .filter(info => info.source)
+              .map(async info => {
+                const overview = await this.fetchWorkflowOverviewBySource(
+                  info.source!,
+                  source,
+                  targetEntity,
+                );
+                if (!overview) {
+                  return undefined;
+                }
+
+                const stats = workflowInstanceStats.find(
+                  stat =>
+                    stat.processIdVersion ===
+                    `${overview.workflowId}-${overview.version}`,
+                );
+                if (stats) {
+                  overview.workflowRunStats = {
+                    successRatio: stats.successRatio,
+                    runsLastMonth: stats.runsLastMonth,
+                    successCount: stats.successCount,
+                    errorCount: stats.errorCount,
+                    totalCount: stats.totalCount,
+                    averageTimeToComplete: stats.averageTimeToComplete,
+                  };
+                }
+
+                const sortField = pagination?.sortField;
+                const sortValue = sortField
+                  ? (info as unknown as Record<string, unknown>)[
+                      sortField === 'workflowId' ? 'id' : sortField
+                    ]
+                  : undefined;
+                return { overview, sortValue };
+              }),
+          );
+
+          return items.filter(
+            (item): item is WorkflowOverviewCandidate => !!item,
+          );
+        } catch (error) {
+          this.logger.error(
+            `Failed to fetch workflow overviews from Data Index service ${source.id}: ${(error as Error).message}`,
+          );
+          if (!isMultiSource) {
+            throw error;
+          }
+          return [];
+        }
+      }),
     );
 
-    return items
-      .filter((item): item is WorkflowOverview => !!item)
-      .map(overview => {
-        const stats = worflowInstanceStats.find(
-          stat =>
-            stat.processIdVersion ===
-            `${overview.workflowId}-${overview.version}`,
-        );
-        if (stats) {
-          overview.workflowRunStats = {
-            successRatio: stats.successRatio,
-            runsLastMonth: stats.runsLastMonth,
-            successCount: stats.successCount,
-            errorCount: stats.errorCount,
-            totalCount: stats.totalCount,
-            averageTimeToComplete: stats.averageTimeToComplete,
-          };
-        }
-        return overview;
-      });
+    const candidates = candidatesBySource.flat();
+    if (isMultiSource) {
+      candidates.sort((left, right) =>
+        compareWorkflowOverviewCandidates(
+          left,
+          right,
+          pagination?.sortField,
+          pagination?.order,
+        ),
+      );
+      const offset = Math.max(0, pagination?.offset ?? 0);
+      const end =
+        pagination?.limit === undefined
+          ? undefined
+          : offset + Math.max(0, pagination.limit);
+      return candidates.slice(offset, end).map(candidate => candidate.overview);
+    }
+
+    return candidates.map(candidate => candidate.overview);
   }
 
   public async executeWorkflowAsCloudEvent(args: {
@@ -451,7 +562,10 @@ export class SonataFlowService {
     });
     const groupedData = groupByProcessIdAndVersion(instances);
     const worflowInstanceStats = getWorkflowRunStats(groupedData);
-    const workflowOverview = await this.fetchWorkflowOverviewBySource(source);
+    const workflowOverview = await this.fetchWorkflowOverviewBySource(
+      source,
+      this.primaryDataIndexSource,
+    );
     if (workflowOverview) {
       const stats = worflowInstanceStats.find(
         stat =>
@@ -474,6 +588,7 @@ export class SonataFlowService {
 
   private async fetchWorkflowOverviewBySource(
     source: string,
+    dataIndexSource: DataIndexServiceSource,
     targetEntity?: string,
   ): Promise<WorkflowOverview | undefined> {
     let lastTriggered: Date = new Date(0);
@@ -482,7 +597,7 @@ export class SonataFlowService {
     const definition = fromWorkflowSource(source);
 
     const processInstances =
-      await this.dataIndexService.fetchInstancesByDefinitionId({
+      await dataIndexSource.dataIndexService.fetchInstancesByDefinitionId({
         definitionId: definition.id,
         limit: 1,
         offset: 0,
@@ -506,6 +621,10 @@ export class SonataFlowService {
       lastRunStatus,
       description: definition.description,
       version: definition.version,
+      sourceId: dataIndexSource.id,
+      sourceName: dataIndexSource.name,
+      sourceDescription: dataIndexSource.description,
+      oslVersion: dataIndexSource.oslVersion,
     };
   }
 

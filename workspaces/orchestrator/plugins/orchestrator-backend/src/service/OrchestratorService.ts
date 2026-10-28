@@ -30,16 +30,34 @@ import { WorkflowLogProvider } from '@red-hat-developer-hub/backstage-plugin-orc
 
 import { Pagination } from '../types/pagination';
 import { DataIndexService } from './DataIndexService';
+import type {
+  DataIndexServiceRegistry,
+  DataIndexServiceSource,
+} from './DataIndexServiceRegistry';
 import { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
 
 export class OrchestratorService {
+  private readonly dataIndexSources: readonly DataIndexServiceSource[];
+  private readonly primaryDataIndexSource: DataIndexServiceSource;
+
   constructor(
     private readonly sonataFlowService: SonataFlowService,
     private readonly dataIndexService: DataIndexService,
     private readonly workflowCacheService: WorkflowCacheService,
     private readonly workflowLogProvider?: WorkflowLogProvider,
-  ) {}
+    dataIndexServiceRegistry?: DataIndexServiceRegistry,
+  ) {
+    this.primaryDataIndexSource = dataIndexServiceRegistry?.primarySource ?? {
+      id: 'default',
+      name: 'Data Index',
+      url: '',
+      dataIndexService,
+    };
+    this.dataIndexSources = dataIndexServiceRegistry?.sources ?? [
+      this.primaryDataIndexSource,
+    ];
+  }
 
   // Data Index Service Wrapper
   public getWorkflowIds(): string[] {
@@ -79,7 +97,24 @@ export class OrchestratorService {
   public async fetchDefinitionIdsFromInstances(args: {
     targetEntity: string;
   }): Promise<string[]> {
-    return await this.dataIndexService.fetchDefinitionIdsFromInstances(args);
+    if (this.dataIndexSources.length === 1) {
+      return await this.primaryDataIndexSource.dataIndexService.fetchDefinitionIdsFromInstances(
+        args,
+      );
+    }
+
+    const definitionIdsBySource = await Promise.all(
+      this.dataIndexSources.map(async source => {
+        try {
+          return await source.dataIndexService.fetchDefinitionIdsFromInstances(
+            args,
+          );
+        } catch {
+          return [];
+        }
+      }),
+    );
+    return Array.from(new Set(definitionIdsBySource.flat()));
   }
 
   public async fetchWorkflowSource(args: {
@@ -125,10 +160,11 @@ export class OrchestratorService {
     filter?: Filter;
     targetEntity?: string;
   }): Promise<WorkflowOverview[] | undefined> {
+    const workflowReferences =
+      this.workflowCacheService.workflowReferences ?? [];
     const overviews = await this.sonataFlowService.fetchWorkflowOverviews({
-      definitionIds: this.workflowCacheService.definitionIds?.concat(
-        this.workflowCacheService.unavailableDefinitionIds,
-      ),
+      workflowReferences:
+        workflowReferences.length > 0 ? workflowReferences : undefined,
       pagination: args.pagination,
       filter: args.filter,
       targetEntity: args.targetEntity,
@@ -138,19 +174,52 @@ export class OrchestratorService {
       return overviews;
     }
 
-    const serviceUrls = await this.dataIndexService.fetchWorkflowServiceUrls();
+    const isMultiSource = this.dataIndexSources.length > 1;
+    const sourceIds = Array.from(
+      new Set(
+        overviews.map(
+          overview => overview.sourceId ?? this.primaryDataIndexSource.id,
+        ),
+      ),
+    );
+    const serviceUrlsBySource = new Map<string, Record<string, string>>();
+    await Promise.all(
+      sourceIds.map(async sourceId => {
+        const source =
+          this.dataIndexSources.find(item => item.id === sourceId) ??
+          this.primaryDataIndexSource;
+        try {
+          serviceUrlsBySource.set(
+            sourceId,
+            await source.dataIndexService.fetchWorkflowServiceUrls(),
+          );
+        } catch (error) {
+          if (!isMultiSource) {
+            throw error;
+          }
+          serviceUrlsBySource.set(sourceId, {});
+        }
+      }),
+    );
 
     return Promise.all(
       overviews.map(async overview => {
         const updatedOverview = overview;
-        updatedOverview.isAvailable = this.workflowCacheService.isAvailable(
-          updatedOverview.workflowId,
-        );
-        if (!updatedOverview.isAvailable) {
+        const sourceId = overview.sourceId ?? this.primaryDataIndexSource.id;
+        updatedOverview.isAvailable = isMultiSource
+          ? this.workflowCacheService.isAvailable(
+              updatedOverview.workflowId,
+              'skip',
+              sourceId,
+            )
+          : this.workflowCacheService.isAvailable(updatedOverview.workflowId);
+        const serviceUrl =
+          serviceUrlsBySource.get(sourceId)?.[updatedOverview.workflowId];
+        if (!updatedOverview.isAvailable && serviceUrl) {
           updatedOverview.availability =
             await this.sonataFlowService.pingWorkflowService({
               definitionId: updatedOverview.workflowId,
-              serviceUrl: serviceUrls[updatedOverview.workflowId],
+              serviceUrl,
             });
         }
         return updatedOverview;

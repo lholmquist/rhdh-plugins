@@ -106,6 +106,14 @@ export interface WorkflowRunStats {
 export interface WorkflowOverview {
   workflowId: string;
   format: WorkflowFormat;
+  /** Stable identifier for the Data Index configured in the backend. */
+  sourceId?: string;
+  /** Display name of the Data Index that supplied this workflow. */
+  sourceName?: string;
+  /** Optional description of the Data Index that supplied this workflow. */
+  sourceDescription?: string;
+  /** Optional OSL version configured for the Data Index. */
+  oslVersion?: string;
   name?: string;
   lastRunId?: string;
   lastTriggeredMs?: number;

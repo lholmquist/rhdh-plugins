@@ -23,6 +23,7 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-orchestrator-common';
 
 import { DataIndexService } from './DataIndexService';
+import { DataIndexServiceRegistry } from './DataIndexServiceRegistry';
 import { OrchestratorService } from './OrchestratorService';
 import { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
@@ -197,6 +198,97 @@ describe('OrchestratorService', () => {
       expect(sonataFlowServiceMock.pingWorkflowService).toHaveBeenCalledWith({
         definitionId,
         serviceUrl,
+      });
+    });
+
+    it('uses each workflow source for cache checks and service URLs', async () => {
+      const sourceADataIndex = {
+        fetchWorkflowServiceUrls: jest.fn().mockResolvedValue({
+          [definitionId]: 'http://source-a',
+        }),
+      } as unknown as DataIndexService;
+      const sourceBDataIndex = {
+        fetchWorkflowServiceUrls: jest.fn().mockResolvedValue({
+          [definitionId]: 'http://source-b',
+        }),
+      } as unknown as DataIndexService;
+      const registry = new DataIndexServiceRegistry([
+        {
+          id: 'source-a',
+          name: 'Source A',
+          url: 'http://data-index-a',
+          dataIndexService: sourceADataIndex,
+        },
+        {
+          id: 'source-b',
+          name: 'Source B',
+          url: 'http://data-index-b',
+          dataIndexService: sourceBDataIndex,
+        },
+      ]);
+      const sourceAwareWorkflowCache = {
+        workflowReferences: [
+          { sourceId: 'source-a', definitionId, isAvailable: true },
+          { sourceId: 'source-b', definitionId, isAvailable: false },
+        ],
+        isAvailable: jest.fn(
+          (_id, _handler, sourceId) => sourceId === 'source-a',
+        ),
+      } as unknown as WorkflowCacheService;
+      const sourceAwareSonataFlowService = {
+        ...sonataFlowServiceMock,
+        fetchWorkflowOverviews: jest.fn().mockResolvedValue([
+          { ...createWorkflowOverviewMock(1), sourceId: 'source-a' },
+          { ...createWorkflowOverviewMock(1), sourceId: 'source-b' },
+        ]),
+        pingWorkflowService: jest.fn().mockResolvedValue(availabilityResponse),
+      } as unknown as SonataFlowService;
+      const sourceAwareOrchestratorService = new OrchestratorService(
+        sourceAwareSonataFlowService,
+        sourceADataIndex,
+        sourceAwareWorkflowCache,
+        undefined,
+        registry,
+      );
+
+      const result =
+        await sourceAwareOrchestratorService.fetchWorkflowOverviews({});
+
+      expect(sourceADataIndex.fetchWorkflowServiceUrls).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(sourceBDataIndex.fetchWorkflowServiceUrls).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(
+        sourceAwareSonataFlowService.fetchWorkflowOverviews,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workflowReferences: [
+            { sourceId: 'source-a', definitionId, isAvailable: true },
+            { sourceId: 'source-b', definitionId, isAvailable: false },
+          ],
+        }),
+      );
+      expect(sourceAwareWorkflowCache.isAvailable).toHaveBeenCalledWith(
+        definitionId,
+        'skip',
+        'source-a',
+      );
+      expect(sourceAwareWorkflowCache.isAvailable).toHaveBeenCalledWith(
+        definitionId,
+        'skip',
+        'source-b',
+      );
+      expect(result?.map(overview => overview.isAvailable)).toEqual([
+        true,
+        false,
+      ]);
+      expect(
+        sourceAwareSonataFlowService.pingWorkflowService,
+      ).toHaveBeenCalledWith({
+        definitionId,
+        serviceUrl: 'http://source-b',
       });
     });
   });

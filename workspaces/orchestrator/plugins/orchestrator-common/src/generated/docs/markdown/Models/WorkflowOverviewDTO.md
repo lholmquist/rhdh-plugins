@@ -4,6 +4,10 @@
 | Name | Type | Description | Notes |
 |------------ | ------------- | ------------- | -------------|
 | **workflowId** | **String** | Workflow unique identifier | [default to null] |
+| **sourceId** | **String** | Stable identifier of the Data Index service that provides the workflow | [optional] [default to null] |
+| **sourceName** | **String** | Display name of the Data Index service that provides the workflow | [optional] [default to null] |
+| **sourceDescription** | **String** | Optional description of the Data Index service | [optional] [default to null] |
+| **oslVersion** | **String** | Optional OSL version configured for the Data Index service | [optional] [default to null] |
 | **name** | **String** | Workflow name | [optional] [default to null] |
 | **format** | [**WorkflowFormatDTO**](WorkflowFormatDTO.md) |  | [default to null] |
 | **lastRunId** | **String** |  | [optional] [default to null] |

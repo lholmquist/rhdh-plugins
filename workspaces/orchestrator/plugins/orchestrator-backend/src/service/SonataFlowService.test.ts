@@ -25,6 +25,7 @@ import {
 
 import { OrchestratorKafkaServiceOptions } from '../types/kafka';
 import { DataIndexService } from './DataIndexService';
+import { DataIndexServiceRegistry } from './DataIndexServiceRegistry';
 import { SonataFlowService } from './SonataFlowService';
 
 jest.mock('node:crypto', () => ({
@@ -843,6 +844,227 @@ describe('SonataFlowService', () => {
 
       expect(result).toEqual([]);
       expect(dataIndexServiceMock.fetchInstances).not.toHaveBeenCalled();
+    });
+
+    it('aggregates duplicate workflow IDs from configured sources', async () => {
+      const sourceADataIndex = {
+        fetchWorkflowInfos: jest
+          .fn()
+          .mockResolvedValue([{ id: 'workflow-a', source: workflowASource }]),
+        fetchInstances: jest.fn().mockResolvedValue([]),
+        fetchInstancesByDefinitionId: jest.fn().mockResolvedValue([]),
+      } as unknown as DataIndexService;
+      const sourceBDataIndex = {
+        fetchWorkflowInfos: jest
+          .fn()
+          .mockResolvedValue([{ id: 'workflow-a', source: workflowASource }]),
+        fetchInstances: jest.fn().mockResolvedValue([]),
+        fetchInstancesByDefinitionId: jest.fn().mockResolvedValue([]),
+      } as unknown as DataIndexService;
+      const registry = new DataIndexServiceRegistry([
+        {
+          id: 'source-a',
+          name: 'Demo A',
+          url: 'http://localhost:8080',
+          description: 'First workflow server',
+          oslVersion: 'v1',
+          dataIndexService: sourceADataIndex,
+        },
+        {
+          id: 'source-b',
+          name: 'Demo B',
+          url: 'http://localhost:8081',
+          description: 'Second workflow server',
+          oslVersion: 'v2',
+          dataIndexService: sourceBDataIndex,
+        },
+      ]);
+      const multiSourceService = new SonataFlowService(
+        sourceADataIndex,
+        loggerMock,
+        undefined,
+        registry,
+      );
+
+      const result = await multiSourceService.fetchWorkflowOverviews({
+        workflowReferences: [
+          { sourceId: 'source-a', definitionId: 'workflow-a' },
+          { sourceId: 'source-b', definitionId: 'workflow-a' },
+        ],
+      });
+
+      expect(result).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            workflowId: 'workflow-a',
+            sourceId: 'source-a',
+            sourceName: 'Demo A',
+            sourceDescription: 'First workflow server',
+            oslVersion: 'v1',
+          }),
+          expect.objectContaining({
+            workflowId: 'workflow-a',
+            sourceId: 'source-b',
+            sourceName: 'Demo B',
+            sourceDescription: 'Second workflow server',
+            oslVersion: 'v2',
+          }),
+        ]),
+      );
+      expect(result).toHaveLength(2);
+      expect(sourceADataIndex.fetchWorkflowInfos).toHaveBeenCalledWith({
+        definitionIds: ['workflow-a'],
+        pagination: undefined,
+        filter: undefined,
+      });
+      expect(sourceBDataIndex.fetchWorkflowInfos).toHaveBeenCalledWith({
+        definitionIds: ['workflow-a'],
+        pagination: undefined,
+        filter: undefined,
+      });
+    });
+
+    it('sorts and paginates the combined results while forwarding filters to each index', async () => {
+      const createWorkflowSource = (id: string, name: string) =>
+        JSON.stringify({
+          id,
+          specVersion: '0.8',
+          name,
+          version: '1.0',
+          start: 'startState',
+          states: [{ name: 'startState', type: 'inject', end: true }],
+        });
+      const createDataIndex = (infos: WorkflowInfo[]) =>
+        ({
+          fetchWorkflowInfos: jest.fn().mockResolvedValue(infos),
+          fetchInstances: jest.fn().mockResolvedValue([]),
+          fetchInstancesByDefinitionId: jest.fn().mockResolvedValue([]),
+        }) as unknown as DataIndexService;
+      const sourceADataIndex = createDataIndex([
+        {
+          id: 'workflow-a',
+          name: 'Alpha',
+          source: createWorkflowSource('workflow-a', 'Alpha'),
+        },
+        {
+          id: 'workflow-c',
+          name: 'Charlie',
+          source: createWorkflowSource('workflow-c', 'Charlie'),
+        },
+      ]);
+      const sourceBDataIndex = createDataIndex([
+        {
+          id: 'workflow-a',
+          name: 'Alpha',
+          source: createWorkflowSource('workflow-a', 'Alpha'),
+        },
+        {
+          id: 'workflow-b',
+          name: 'Bravo',
+          source: createWorkflowSource('workflow-b', 'Bravo'),
+        },
+      ]);
+      const registry = new DataIndexServiceRegistry([
+        {
+          id: 'source-a',
+          name: 'Demo A',
+          url: 'http://localhost:8080',
+          dataIndexService: sourceADataIndex,
+        },
+        {
+          id: 'source-b',
+          name: 'Demo B',
+          url: 'http://localhost:8081',
+          dataIndexService: sourceBDataIndex,
+        },
+      ]);
+      const multiSourceService = new SonataFlowService(
+        sourceADataIndex,
+        loggerMock,
+        undefined,
+        registry,
+      );
+      const filter: Filter = {
+        field: 'name',
+        operator: 'LIKE',
+        value: '%a%',
+      };
+
+      const result = await multiSourceService.fetchWorkflowOverviews({
+        filter,
+        pagination: {
+          sortField: 'name',
+          order: 'ASC',
+          offset: 1,
+          limit: 2,
+        },
+      });
+
+      expect(
+        result?.map(overview => [overview.sourceId, overview.name]),
+      ).toEqual([
+        ['source-b', 'Alpha'],
+        ['source-b', 'Bravo'],
+      ]);
+      expect(sourceADataIndex.fetchWorkflowInfos).toHaveBeenCalledWith({
+        definitionIds: undefined,
+        pagination: { sortField: 'name', order: 'ASC' },
+        filter,
+      });
+      expect(sourceBDataIndex.fetchWorkflowInfos).toHaveBeenCalledWith({
+        definitionIds: undefined,
+        pagination: { sortField: 'name', order: 'ASC' },
+        filter,
+      });
+    });
+
+    it('returns healthy-source workflows when another Data Index query fails', async () => {
+      const healthyDataIndex = {
+        fetchWorkflowInfos: jest
+          .fn()
+          .mockResolvedValue([{ id: 'workflow-a', source: workflowASource }]),
+        fetchInstances: jest.fn().mockResolvedValue([]),
+        fetchInstancesByDefinitionId: jest.fn().mockResolvedValue([]),
+      } as unknown as DataIndexService;
+      const unavailableDataIndex = {
+        fetchWorkflowInfos: jest
+          .fn()
+          .mockRejectedValue(new Error('Data Index is unavailable')),
+      } as unknown as DataIndexService;
+      const registry = new DataIndexServiceRegistry([
+        {
+          id: 'unavailable-source',
+          name: 'Unavailable source',
+          url: 'http://localhost:8080',
+          dataIndexService: unavailableDataIndex,
+        },
+        {
+          id: 'healthy-source',
+          name: 'Healthy source',
+          url: 'http://localhost:8081',
+          dataIndexService: healthyDataIndex,
+        },
+      ]);
+      const multiSourceService = new SonataFlowService(
+        unavailableDataIndex,
+        loggerMock,
+        undefined,
+        registry,
+      );
+
+      const result = await multiSourceService.fetchWorkflowOverviews({});
+
+      expect(result).toEqual([
+        expect.objectContaining({
+          workflowId: 'workflow-a',
+          sourceId: 'healthy-source',
+        }),
+      ]);
+      expect(loggerMock.error).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Failed to fetch workflow overviews from Data Index service unavailable-source',
+        ),
+      );
     });
 
     it('attaches successRatio and runsLastMonth from grouped instance stats', async () => {

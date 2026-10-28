@@ -208,7 +208,7 @@ orchestrator:
     runtime: podman
     baseUrl: http://localhost
     port: 8899
-    autoStart: true
+    autoStart: false
     # If you're using a MacBook with M-series chips, uncomment the line below to use ARM images.
     # To pull the image, you'll first need to authenticate with the registry.
     # For more information, visit: https://red.ht/410mMNU.
@@ -225,5 +225,12 @@ orchestrator:
     workflowsSource:
       gitRepositoryUrl: https://github.com/rhdhorchestrator/backstage-orchestrator-workflows.git
       localPath: ./.devModeTemp/repository # this will be under packages/backend
-  dataIndexService:
-    url: http://localhost:8899
+  dataIndexServices:
+    - id: demo-8080
+      name: Demo workflow server 8080
+      url: http://localhost:8080
+      description: Orchestrator demo workflow app on port 8080
+    - id: demo-8081
+      name: Demo workflow server 8081
+      url: http://localhost:8081
+      description: Orchestrator demo workflow app on port 8081

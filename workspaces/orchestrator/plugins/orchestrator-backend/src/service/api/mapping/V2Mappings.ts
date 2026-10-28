@@ -44,6 +44,10 @@ export function mapToWorkflowOverviewDTO(
     name: overview.name,
     format: overview.format,
     workflowId: overview.workflowId,
+    sourceId: overview.sourceId ?? 'default',
+    sourceName: overview.sourceName ?? 'Data Index',
+    sourceDescription: overview.sourceDescription,
+    oslVersion: overview.oslVersion,
     description: overview.description,
     lastRunId: overview.lastRunId,
     lastRunStatus: overview.lastRunStatus

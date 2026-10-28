@@ -19,46 +19,139 @@ import { LoggerService, SchedulerService } from '@backstage/backend-plugin-api';
 import { WorkflowAvailabilityResponse } from '@red-hat-developer-hub/backstage-plugin-orchestrator-common';
 
 import { DataIndexService } from './DataIndexService';
+import { DataIndexServiceRegistry } from './DataIndexServiceRegistry';
+import type { DataIndexServiceSource } from './DataIndexServiceRegistry';
 import { SonataFlowService } from './SonataFlowService';
 
 export type CacheHandler = 'skip' | 'throw';
+export type DataIndexAvailabilityStatus =
+  'unknown' | 'available' | 'unavailable';
+
+export interface CachedWorkflowReference {
+  sourceId: string;
+  definitionId: string;
+  isAvailable: boolean;
+}
+
+interface SourceWorkflowCache {
+  dataIndexStatus: DataIndexAvailabilityStatus;
+  definitionIds: Set<string>;
+  unavailableDefinitionIds: Set<string>;
+}
 
 export class WorkflowCacheService {
   private readonly TASK_ID = 'task__Orchestrator__WorkflowCacheService';
   private readonly DEFAULT_FREQUENCY_IN_SECONDS = 5;
   private readonly DEFAULT_TIMEOUT_IN_MINUTES = 10;
-  private readonly definitionIdCache = new Set<string>();
-  private readonly unavailableDefinitionIdCache = new Set<string>();
+  private readonly dataIndexSources: readonly DataIndexServiceSource[];
+  private readonly primarySourceId: string;
+  private readonly sourceCaches = new Map<string, SourceWorkflowCache>();
 
   constructor(
     private readonly logger: LoggerService,
-    private readonly dataIndexService: DataIndexService,
+    dataIndexService: DataIndexService,
     private readonly sonataFlowService: SonataFlowService,
-  ) {}
+    registry?: DataIndexServiceRegistry,
+  ) {
+    this.dataIndexSources = registry?.sources ?? [
+      {
+        id: 'default',
+        name: 'Data Index',
+        url: '',
+        dataIndexService,
+      },
+    ];
+    this.primarySourceId = registry?.primarySource.id ?? 'default';
 
+    for (const source of this.dataIndexSources) {
+      this.sourceCaches.set(source.id, this.createSourceCache());
+    }
+  }
+
+  private createSourceCache(): SourceWorkflowCache {
+    return {
+      dataIndexStatus: 'unknown',
+      definitionIds: new Set<string>(),
+      unavailableDefinitionIds: new Set<string>(),
+    };
+  }
+
+  private getSourceCache(sourceId: string): SourceWorkflowCache | undefined {
+    return this.sourceCaches.get(sourceId);
+  }
+
+  /**
+   * Compatibility view for callers that still operate on one Data Index.
+   * Multi-source aggregation will use workflowReferences and source-specific
+   * getters.
+   */
   public get definitionIds(): string[] {
-    return Array.from(this.definitionIdCache);
+    return this.getDefinitionIds(this.primarySourceId);
   }
 
   public get unavailableDefinitionIds(): string[] {
-    return Array.from(this.unavailableDefinitionIdCache);
+    return this.getUnavailableDefinitionIds(this.primarySourceId);
   }
 
-  private isEmpty(): boolean {
-    return (
-      this.definitionIdCache.size === 0 &&
-      this.unavailableDefinitionIdCache.size === 0
+  public get workflowReferences(): CachedWorkflowReference[] {
+    return this.dataIndexSources.flatMap(source => {
+      const sourceCache = this.getSourceCache(source.id);
+      if (!sourceCache) {
+        return [];
+      }
+
+      return [
+        ...Array.from(sourceCache.definitionIds, definitionId => ({
+          sourceId: source.id,
+          definitionId,
+          isAvailable: true,
+        })),
+        ...Array.from(sourceCache.unavailableDefinitionIds, definitionId => ({
+          sourceId: source.id,
+          definitionId,
+          isAvailable: false,
+        })),
+      ];
+    });
+  }
+
+  public get dataIndexStatuses(): Array<{
+    sourceId: string;
+    status: DataIndexAvailabilityStatus;
+  }> {
+    return this.dataIndexSources.map(source => ({
+      sourceId: source.id,
+      status: this.getSourceCache(source.id)?.dataIndexStatus ?? 'unknown',
+    }));
+  }
+
+  public getDefinitionIds(sourceId: string): string[] {
+    return Array.from(this.getSourceCache(sourceId)?.definitionIds ?? []);
+  }
+
+  public getUnavailableDefinitionIds(sourceId: string): string[] {
+    return Array.from(
+      this.getSourceCache(sourceId)?.unavailableDefinitionIds ?? [],
     );
+  }
+
+  public getDataIndexStatus(
+    sourceId: string,
+  ): DataIndexAvailabilityStatus | undefined {
+    return this.getSourceCache(sourceId)?.dataIndexStatus;
   }
 
   public isAvailable(
     definitionId?: string,
     cacheHandler: CacheHandler = 'skip',
+    sourceId: string = this.primarySourceId,
   ): boolean {
     if (!definitionId) {
       return false;
     }
-    const isAvailable = this.definitionIdCache.has(definitionId);
+
+    const isAvailable =
+      this.getSourceCache(sourceId)?.definitionIds.has(definitionId) ?? false;
     if (!isAvailable && cacheHandler === 'throw') {
       throw new Error(
         `Workflow service "${definitionId}" not available at the moment`,
@@ -88,19 +181,53 @@ export class WorkflowCacheService {
     });
   }
 
-  private async runTask() {
+  private async runTask(): Promise<void> {
     try {
-      const idUrlMap = await this.dataIndexService.fetchWorkflowServiceUrls();
-      this.definitionIdCache.forEach(definitionId => {
-        if (!idUrlMap[definitionId]) {
-          this.definitionIdCache.delete(definitionId);
+      await Promise.all(
+        this.dataIndexSources.map(source => this.updateSource(source)),
+      );
+
+      const workflowReferences = this.workflowReferences;
+      const cacheSummary = workflowReferences.length
+        ? workflowReferences
+            .map(
+              workflow =>
+                `${workflow.sourceId}/${
+                  workflow.definitionId
+                }${workflow.isAvailable ? ' (available)' : ' (unavailable)'}`,
+            )
+            .join(', ')
+        : 'empty cache';
+
+      this.logger.debug(
+        `${this.TASK_ID} updated the workflow cache to: ${cacheSummary}`,
+      );
+    } catch (error) {
+      this.logger.error(`Error running ${this.TASK_ID}: ${error}`);
+    }
+  }
+
+  private async updateSource(source: DataIndexServiceSource): Promise<void> {
+    const sourceCache = this.getSourceCache(source.id);
+    if (!sourceCache) {
+      return;
+    }
+
+    try {
+      const idUrlMap = await source.dataIndexService.fetchWorkflowServiceUrls();
+      sourceCache.dataIndexStatus = 'available';
+
+      for (const definitionId of sourceCache.definitionIds) {
+        if (idUrlMap[definitionId] === undefined) {
+          sourceCache.definitionIds.delete(definitionId);
         }
-      });
-      this.unavailableDefinitionIdCache.forEach(definitionId => {
-        if (!idUrlMap[definitionId]) {
-          this.unavailableDefinitionIdCache.delete(definitionId);
+      }
+      for (const definitionId of sourceCache.unavailableDefinitionIds) {
+        if (idUrlMap[definitionId] === undefined) {
+          sourceCache.unavailableDefinitionIds.delete(definitionId);
         }
-      });
+      }
+
       await Promise.all(
         Object.entries(idUrlMap).map(async ([definitionId, serviceUrl]) => {
           let isServiceUp: WorkflowAvailabilityResponse | undefined;
@@ -109,38 +236,35 @@ export class WorkflowCacheService {
               definitionId,
               serviceUrl,
             });
-          } catch (err) {
+          } catch (error) {
             this.logger.error(
-              `Ping workflow ${definitionId} service threw error: ${err}`,
+              `Ping workflow ${definitionId} from Data Index source ${
+                source.id
+              } threw error: ${error}`,
             );
           }
+
           if (isServiceUp?.isAvailable) {
-            this.definitionIdCache.add(definitionId);
-            this.unavailableDefinitionIdCache.delete(definitionId);
+            sourceCache.definitionIds.add(definitionId);
+            sourceCache.unavailableDefinitionIds.delete(definitionId);
           } else {
             this.logger.error(
-              `Failed to ping service for workflow ${definitionId} at ${serviceUrl}`,
+              `Failed to ping service for workflow ${
+                definitionId
+              } from Data Index source ${source.id} at ${serviceUrl}`,
             );
-            if (this.definitionIdCache.has(definitionId)) {
-              this.definitionIdCache.delete(definitionId);
-            }
-            this.unavailableDefinitionIdCache.add(definitionId);
+            sourceCache.definitionIds.delete(definitionId);
+            sourceCache.unavailableDefinitionIds.add(definitionId);
           }
         }),
       );
-
-      const workflowDefinitionIds = this.isEmpty()
-        ? 'empty cache'
-        : Array.from(this.definitionIdCache)
-            .concat(Array.from(this.unavailableDefinitionIdCache))
-            .join(', ');
-
-      this.logger.debug(
-        `${this.TASK_ID} updated the workflow definition ID cache to: ${workflowDefinitionIds}`,
-      );
     } catch (error) {
-      this.logger.error(`Error running ${this.TASK_ID}: ${error}`);
-      return;
+      // Keep this source's last known workflow cache so a temporary Data Index
+      // outage does not erase workflows. Other sources refresh independently.
+      sourceCache.dataIndexStatus = 'unavailable';
+      this.logger.error(
+        `Error refreshing Data Index source ${source.id}: ${error}`,
+      );
     }
   }
 }

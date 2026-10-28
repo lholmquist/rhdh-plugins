@@ -714,6 +714,30 @@ export interface WorkflowOverviewDTO {
      */
     'workflowId': string;
     /**
+     * Stable identifier of the Data Index service that provides the workflow
+     * @type {string}
+     * @memberof WorkflowOverviewDTO
+     */
+    'sourceId'?: string;
+    /**
+     * Display name of the Data Index service that provides the workflow
+     * @type {string}
+     * @memberof WorkflowOverviewDTO
+     */
+    'sourceName'?: string;
+    /**
+     * Optional description of the Data Index service
+     * @type {string}
+     * @memberof WorkflowOverviewDTO
+     */
+    'sourceDescription'?: string;
+    /**
+     * Optional OSL version configured for the Data Index service
+     * @type {string}
+     * @memberof WorkflowOverviewDTO
+     */
+    'oslVersion'?: string;
+    /**
      * Workflow name
      * @type {string}
      * @memberof WorkflowOverviewDTO

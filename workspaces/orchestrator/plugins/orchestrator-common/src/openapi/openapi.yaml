@@ -467,6 +467,18 @@ components:
           type: string
           description: Workflow unique identifier
           minLength: 1
+        sourceId:
+          type: string
+          description: Stable identifier of the Data Index service that provides the workflow
+        sourceName:
+          type: string
+          description: Display name of the Data Index service that provides the workflow
+        sourceDescription:
+          type: string
+          description: Optional description of the Data Index service
+        oslVersion:
+          type: string
+          description: Optional OSL version configured for the Data Index service
         name:
           type: string
           description: Workflow name

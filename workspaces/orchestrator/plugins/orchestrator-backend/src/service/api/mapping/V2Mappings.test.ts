@@ -71,9 +71,32 @@ describe('scenarios to verify mapToWorkflowOverviewDTO', () => {
     expect(result.name).toBe(overview.name);
     expect(result.format).toBe(overview.format);
     expect(result.lastTriggeredMs).toBe(overview.lastTriggeredMs);
+    expect(result.sourceId).toBe('default');
+    expect(result.sourceName).toBe('Data Index');
 
     expect(result.lastRunStatus).toBe(ProcessInstanceStatusDTO.Completed);
     expect(result.description).toBe(overview.description);
+  });
+
+  it('maps Data Index source metadata', () => {
+    const overview: WorkflowOverview = {
+      workflowId: 'migration-workflow',
+      format: 'yaml',
+      sourceId: 'osl-v2',
+      sourceName: 'OSL v2',
+      sourceDescription: 'New runtime for migration testing',
+      oslVersion: 'v2',
+    };
+
+    const result = mapToWorkflowOverviewDTO(overview);
+
+    expect(result).toMatchObject({
+      workflowId: 'migration-workflow',
+      sourceId: 'osl-v2',
+      sourceName: 'OSL v2',
+      sourceDescription: 'New runtime for migration testing',
+      oslVersion: 'v2',
+    });
   });
 
   it('maps workflow run count fields', () => {

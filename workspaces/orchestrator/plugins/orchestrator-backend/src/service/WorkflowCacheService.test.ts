@@ -20,6 +20,7 @@ import type {
 } from '@backstage/backend-plugin-api';
 
 import type { DataIndexService } from './DataIndexService';
+import { DataIndexServiceRegistry } from './DataIndexServiceRegistry';
 import type { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
 
@@ -330,7 +331,9 @@ describe('WorkflowCacheService', () => {
       await flushPromises();
 
       expect(mockLogger.error).toHaveBeenCalledWith(
-        expect.stringContaining('Ping workflow workflow-1 service threw error'),
+        expect.stringContaining(
+          'Ping workflow workflow-1 from Data Index source default threw error',
+        ),
       );
       expect(service.unavailableDefinitionIds).toContain('workflow-1');
     });
@@ -350,10 +353,201 @@ describe('WorkflowCacheService', () => {
       await flushPromises();
 
       expect(mockLogger.error).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'Error running task__Orchestrator__WorkflowCacheService',
-        ),
+        expect.stringContaining('Error refreshing Data Index source default'),
       );
+    });
+  });
+
+  describe('multiple Data Index sources', () => {
+    const createDataIndexServiceMock = () =>
+      ({
+        fetchWorkflowServiceUrls: jest.fn(),
+      }) as unknown as jest.Mocked<DataIndexService>;
+
+    const createRegistry = (
+      services: Array<{
+        id: string;
+        dataIndexService: jest.Mocked<DataIndexService>;
+      }>,
+    ) =>
+      new DataIndexServiceRegistry(
+        services.map(({ id, dataIndexService }) => ({
+          id,
+          name: id,
+          url: `http://${id}`,
+          dataIndexService,
+        })),
+      );
+
+    const runScheduledTask = async (
+      cacheService: WorkflowCacheService,
+    ): Promise<void> => {
+      let taskFn: () => Promise<void>;
+      const scheduler = {
+        scheduleTask: jest.fn(({ fn }) => {
+          taskFn = fn;
+        }),
+      } as unknown as jest.Mocked<SchedulerService>;
+
+      cacheService.schedule({ scheduler });
+      await taskFn!();
+    };
+
+    it('keeps matching workflow IDs and availability separate by source', async () => {
+      const dataIndexServiceA = createDataIndexServiceMock();
+      const dataIndexServiceB = createDataIndexServiceMock();
+      dataIndexServiceA.fetchWorkflowServiceUrls.mockResolvedValue({
+        shared: 'http://runtime-a',
+      });
+      dataIndexServiceB.fetchWorkflowServiceUrls.mockResolvedValue({
+        shared: 'http://runtime-b',
+      });
+      mockSonataFlowService.pingWorkflowService.mockResolvedValue({
+        isAvailable: true,
+        statusCode: 200,
+        urlToFetch: 'http://runtime',
+        reason: '',
+      });
+
+      const registry = createRegistry([
+        { id: 'source-a', dataIndexService: dataIndexServiceA },
+        { id: 'source-b', dataIndexService: dataIndexServiceB },
+      ]);
+      const multiSourceCache = new WorkflowCacheService(
+        mockLogger,
+        dataIndexServiceA,
+        mockSonataFlowService,
+        registry,
+      );
+
+      await runScheduledTask(multiSourceCache);
+
+      expect(dataIndexServiceA.fetchWorkflowServiceUrls).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(dataIndexServiceB.fetchWorkflowServiceUrls).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(multiSourceCache.getDefinitionIds('source-a')).toEqual(['shared']);
+      expect(multiSourceCache.getDefinitionIds('source-b')).toEqual(['shared']);
+      expect(multiSourceCache.workflowReferences).toEqual([
+        {
+          sourceId: 'source-a',
+          definitionId: 'shared',
+          isAvailable: true,
+        },
+        {
+          sourceId: 'source-b',
+          definitionId: 'shared',
+          isAvailable: true,
+        },
+      ]);
+      expect(mockSonataFlowService.pingWorkflowService).toHaveBeenCalledWith({
+        definitionId: 'shared',
+        serviceUrl: 'http://runtime-a',
+      });
+      expect(mockSonataFlowService.pingWorkflowService).toHaveBeenCalledWith({
+        definitionId: 'shared',
+        serviceUrl: 'http://runtime-b',
+      });
+      expect(multiSourceCache.dataIndexStatuses).toEqual([
+        { sourceId: 'source-a', status: 'available' },
+        { sourceId: 'source-b', status: 'available' },
+      ]);
+    });
+
+    it('keeps refreshing healthy sources when another Data Index fails', async () => {
+      const dataIndexServiceA = createDataIndexServiceMock();
+      const dataIndexServiceB = createDataIndexServiceMock();
+      dataIndexServiceA.fetchWorkflowServiceUrls
+        .mockResolvedValueOnce({ shared: 'http://runtime-a' })
+        .mockRejectedValueOnce(new Error('source-a is unavailable'));
+      dataIndexServiceB.fetchWorkflowServiceUrls
+        .mockResolvedValueOnce({ shared: 'http://runtime-b' })
+        .mockResolvedValueOnce({ workflowB: 'http://runtime-b/workflowB' });
+      mockSonataFlowService.pingWorkflowService.mockResolvedValue({
+        isAvailable: true,
+        statusCode: 200,
+        urlToFetch: 'http://runtime',
+        reason: '',
+      });
+
+      const registry = createRegistry([
+        { id: 'source-a', dataIndexService: dataIndexServiceA },
+        { id: 'source-b', dataIndexService: dataIndexServiceB },
+      ]);
+      const multiSourceCache = new WorkflowCacheService(
+        mockLogger,
+        dataIndexServiceA,
+        mockSonataFlowService,
+        registry,
+      );
+
+      await runScheduledTask(multiSourceCache);
+      await runScheduledTask(multiSourceCache);
+
+      expect(multiSourceCache.getDataIndexStatus('source-a')).toBe(
+        'unavailable',
+      );
+      expect(multiSourceCache.getDataIndexStatus('source-b')).toBe('available');
+      expect(multiSourceCache.getDefinitionIds('source-a')).toEqual(['shared']);
+      expect(multiSourceCache.getDefinitionIds('source-b')).toEqual([
+        'workflowB',
+      ]);
+      expect(multiSourceCache.workflowReferences).toEqual([
+        {
+          sourceId: 'source-a',
+          definitionId: 'shared',
+          isAvailable: true,
+        },
+        {
+          sourceId: 'source-b',
+          definitionId: 'workflowB',
+          isAvailable: true,
+        },
+      ]);
+      expect(dataIndexServiceB.fetchWorkflowServiceUrls).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Error refreshing Data Index source source-a'),
+      );
+    });
+
+    it('reports runtime ping failure separately from Data Index health', async () => {
+      const dataIndexService = createDataIndexServiceMock();
+      dataIndexService.fetchWorkflowServiceUrls.mockResolvedValue({
+        workflowA: 'http://runtime-a',
+      });
+      mockSonataFlowService.pingWorkflowService.mockResolvedValue({
+        isAvailable: false,
+        statusCode: 503,
+        urlToFetch: 'http://runtime-a',
+        reason: 'runtime unavailable',
+      });
+
+      const registry = createRegistry([{ id: 'source-a', dataIndexService }]);
+      const multiSourceCache = new WorkflowCacheService(
+        mockLogger,
+        dataIndexService,
+        mockSonataFlowService,
+        registry,
+      );
+
+      await runScheduledTask(multiSourceCache);
+
+      expect(multiSourceCache.getDataIndexStatus('source-a')).toBe('available');
+      expect(multiSourceCache.getDefinitionIds('source-a')).toEqual([]);
+      expect(multiSourceCache.getUnavailableDefinitionIds('source-a')).toEqual([
+        'workflowA',
+      ]);
+      expect(multiSourceCache.workflowReferences).toEqual([
+        {
+          sourceId: 'source-a',
+          definitionId: 'workflowA',
+          isAvailable: false,
+        },
+      ]);
     });
   });
 });

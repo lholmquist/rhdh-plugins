@@ -23,25 +23,19 @@ import type { Config } from '@backstage/config';
 import { WorkflowLogsProvidersRegistry } from '../providers/WorkflowLogsProvidersRegistry';
 import { OrchestratorKafkaServiceOptions } from '../types/kafka';
 import { DataIndexService } from './DataIndexService';
+import { DataIndexServiceRegistry } from './DataIndexServiceRegistry';
+import type { DataIndexSourceConfig } from './DataIndexServiceRegistry';
 import { DataInputSchemaService } from './DataInputSchemaService';
 import { OrchestratorService } from './OrchestratorService';
 import { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
 
-interface DataIndexServiceConfig {
-  id: string;
-  name: string;
-  url: string;
-  description?: string;
-  oslVersion?: string;
-}
-
 const MAX_DATA_INDEX_DESCRIPTION_LENGTH = 500;
 
-function readDataIndexServiceConfigs(
+export function readDataIndexServiceConfigs(
   config: Config,
   logger: LoggerService,
-): DataIndexServiceConfig[] {
+): DataIndexSourceConfig[] {
   const hasLegacyConfig = config.has('orchestrator.dataIndexService');
   const hasMultipleConfig = config.has('orchestrator.dataIndexServices');
 
@@ -117,29 +111,28 @@ export function initPublicServices(
   workflowLogsProvidersRegistry: WorkflowLogsProvidersRegistry,
 ): PublicServices {
   const dataIndexServiceConfigs = readDataIndexServiceConfigs(config, logger);
-  if (dataIndexServiceConfigs.length > 1) {
-    throw new Error(
-      'Multiple Data Index services are configured, but multi-service connections are not initialized yet.',
-    );
-  }
-  const dataIndexServiceConfig = dataIndexServiceConfigs[0];
-  if (!dataIndexServiceConfig) {
-    throw new Error('At least one Data Index service must be configured.');
-  }
-  const dataIndexUrl = dataIndexServiceConfig.url;
+  const dataIndexServiceRegistry = new DataIndexServiceRegistry(
+    dataIndexServiceConfigs.map(source => ({
+      ...source,
+      dataIndexService: new DataIndexService(source.url, logger),
+    })),
+  );
+  const dataIndexService =
+    dataIndexServiceRegistry.primarySource.dataIndexService;
   const orchestratorKafka: OrchestratorKafkaServiceOptions | undefined =
     config.getOptional('orchestrator.kafka');
-  const dataIndexService = new DataIndexService(dataIndexUrl, logger);
   const sonataFlowService = new SonataFlowService(
     dataIndexService,
     logger,
     orchestratorKafka,
+    dataIndexServiceRegistry,
   );
 
   const workflowCacheService = new WorkflowCacheService(
     logger,
     dataIndexService,
     sonataFlowService,
+    dataIndexServiceRegistry,
   );
   workflowCacheService.schedule({ scheduler: scheduler });
 
@@ -156,6 +149,7 @@ export function initPublicServices(
     dataIndexService,
     workflowCacheService,
     workflowLogProvider,
+    dataIndexServiceRegistry,
   );
 
   const dataInputSchemaService = new DataInputSchemaService();
