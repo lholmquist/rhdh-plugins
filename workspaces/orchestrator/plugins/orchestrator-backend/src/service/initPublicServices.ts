@@ -150,6 +150,7 @@ export function initPublicServices(
     workflowCacheService,
     workflowLogProvider,
     dataIndexServiceRegistry,
+    logger,
   );
 
   const dataInputSchemaService = new DataInputSchemaService();

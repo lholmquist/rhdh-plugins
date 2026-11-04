@@ -129,12 +129,17 @@ export class OrchestratorClient implements OrchestratorApi {
 
   async abortWorkflowInstance(
     instanceId: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<string>> {
     const defaultApi = await this.getDefaultAPI();
     const reqConfigOption: AxiosRequestConfig =
       await this.getDefaultReqConfig();
     try {
-      return await defaultApi.abortWorkflow(instanceId, reqConfigOption);
+      return await defaultApi.abortWorkflow(
+        instanceId,
+        sourceId,
+        reqConfigOption,
+      );
     } catch (err) {
       throw getError(err);
     }
@@ -144,6 +149,7 @@ export class OrchestratorClient implements OrchestratorApi {
     workflowId: string,
     instanceId: string,
     authTokens?: AuthToken[],
+    sourceId?: string,
   ): Promise<AxiosResponse<object>> {
     const defaultApi = await this.getDefaultAPI();
     const reqConfigOption: AxiosRequestConfig =
@@ -159,6 +165,7 @@ export class OrchestratorClient implements OrchestratorApi {
         workflowId,
         instanceId,
         requestBody,
+        sourceId,
         reqConfigOption,
       );
     } catch (err) {
@@ -166,7 +173,10 @@ export class OrchestratorClient implements OrchestratorApi {
     }
   }
 
-  async getWorkflowSource(workflowId: string): Promise<AxiosResponse<string>> {
+  async getWorkflowSource(
+    workflowId: string,
+    sourceId?: string,
+  ): Promise<AxiosResponse<string>> {
     const defaultApi = await this.getDefaultAPI();
     const reqConfigOption: AxiosRequestConfig =
       await this.getDefaultReqConfig();
@@ -174,6 +184,7 @@ export class OrchestratorClient implements OrchestratorApi {
     try {
       return await defaultApi.getWorkflowSourceById(
         workflowId,
+        sourceId,
         reqConfigOption,
       );
     } catch (err) {
@@ -233,12 +244,17 @@ export class OrchestratorClient implements OrchestratorApi {
 
   async getInstance(
     instanceId: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<ProcessInstanceDTO>> {
     const defaultApi = await this.getDefaultAPI();
     const reqConfigOption: AxiosRequestConfig =
       await this.getDefaultReqConfig();
     try {
-      return await defaultApi.getInstanceById(instanceId, reqConfigOption);
+      return await defaultApi.getInstanceById(
+        instanceId,
+        sourceId,
+        reqConfigOption,
+      );
     } catch (err) {
       throw getError(err);
     }
@@ -247,6 +263,7 @@ export class OrchestratorClient implements OrchestratorApi {
   async getWorkflowDataInputSchema(
     workflowId: string,
     instanceId?: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<InputSchemaResponseDTO>> {
     const defaultApi = await this.getDefaultAPI();
     const reqConfigOption: AxiosRequestConfig =
@@ -255,6 +272,7 @@ export class OrchestratorClient implements OrchestratorApi {
       return await defaultApi.getWorkflowInputSchemaById(
         workflowId,
         instanceId,
+        sourceId,
         reqConfigOption,
       );
     } catch (err) {
@@ -295,6 +313,7 @@ export class OrchestratorClient implements OrchestratorApi {
 
   async getInstanceLogs(
     instanceId: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<WorkflowInstanceLogsDTO>> {
     const baseUrl = await this.getBaseUrl();
     const reqConfigOption: AxiosRequestConfig =
@@ -302,7 +321,9 @@ export class OrchestratorClient implements OrchestratorApi {
     try {
       return await axios.get<WorkflowInstanceLogsDTO>(
         `${baseUrl}/v2/workflows/instances/${instanceId}/logs`,
-        reqConfigOption,
+        sourceId
+          ? { ...reqConfigOption, params: { sourceId } }
+          : reqConfigOption,
       );
     } catch (err) {
       throw getError(err);

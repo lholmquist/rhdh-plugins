@@ -33,7 +33,9 @@ describe('createListInstancesAction', () => {
 
   const mockOrchestratorService = {
     getWorkflowIds: jest.fn(),
+    getWorkflowReferences: jest.fn(),
     fetchInstances: jest.fn(),
+    fetchInstancesResult: jest.fn(),
   } as unknown as OrchestratorService;
 
   const rawInstances = [
@@ -62,6 +64,24 @@ describe('createListInstancesAction', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    (
+      mockOrchestratorService.getWorkflowReferences as jest.Mock
+    ).mockReturnValue([
+      { sourceId: 'default', definitionId: 'workflow1' },
+      { sourceId: 'default', definitionId: 'workflow2' },
+    ]);
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockImplementation(async (args: unknown) => {
+      const instances = await (
+        mockOrchestratorService.fetchInstances as jest.Mock
+      )(args);
+      return {
+        instances,
+        totalCount: instances.length,
+        unavailableSourceIds: [],
+      };
+    });
     mockUserInfo.getUserInfo.mockResolvedValue({
       userEntityRef: 'user:default/jdoe',
       ownershipEntityRefs: [],
@@ -126,6 +146,55 @@ describe('createListInstancesAction', () => {
     });
   });
 
+  it('returns source identity, configured OSL version, and unavailable sources', async () => {
+    const mockActionsRegistry = actionsRegistryServiceMock();
+    const mockPermissions = mockServices.permissions.mock();
+    allowAccess(mockPermissions);
+    mockPermissions.authorize.mockResolvedValue([
+      { result: AuthorizeResult.DENY },
+    ]);
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockResolvedValue({
+      instances: [
+        {
+          ...rawInstances[0],
+          sourceId: 'source-b',
+          sourceName: 'Data Index B',
+          oslVersion: 'v2',
+        },
+      ],
+      totalCount: 1,
+      unavailableSourceIds: ['source-a'],
+    });
+
+    createListInstancesAction({
+      actionsRegistry: mockActionsRegistry,
+      permissions: mockPermissions,
+      userInfo: mockUserInfo,
+      orchestratorService: mockOrchestratorService,
+      conditionTransformer,
+      logger,
+    });
+
+    const result = await mockActionsRegistry.invoke({
+      id: 'test:list-instances',
+      input: {},
+    });
+
+    expect(result.output).toMatchObject({
+      instances: [
+        {
+          instanceId: 'instance-1',
+          sourceId: 'source-b',
+          sourceName: 'Data Index B',
+          oslVersion: 'v2',
+        },
+      ],
+      unavailableSourceIds: ['source-a'],
+    });
+  });
+
   it('restricts non-admin callers to their own instances via an ownership filter', async () => {
     const mockActionsRegistry = actionsRegistryServiceMock();
     const mockPermissions = mockServices.permissions.mock();
@@ -152,7 +221,10 @@ describe('createListInstancesAction', () => {
 
     expect(mockOrchestratorService.fetchInstances).toHaveBeenCalledWith(
       expect.objectContaining({
-        workflowIds: ['workflow1', 'workflow2'],
+        workflowReferences: [
+          { sourceId: 'default', definitionId: 'workflow1' },
+          { sourceId: 'default', definitionId: 'workflow2' },
+        ],
         filter: {
           field: 'variables',
           nested: {
@@ -233,7 +305,10 @@ describe('createListInstancesAction', () => {
 
     expect(mockOrchestratorService.fetchInstances).toHaveBeenCalledWith(
       expect.objectContaining({
-        workflowIds: ['workflow1', 'workflow2'],
+        workflowReferences: [
+          { sourceId: 'default', definitionId: 'workflow1' },
+          { sourceId: 'default', definitionId: 'workflow2' },
+        ],
         filter: undefined,
       }),
     );

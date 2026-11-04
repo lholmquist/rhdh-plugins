@@ -77,6 +77,7 @@ import {
   getInstanceVariables,
   hasInstanceVariables,
 } from '../../utils/instanceVariables';
+import { buildUrl } from '../../utils/UrlUtils';
 import { Trans } from '../Trans';
 import { WorkflowRunDetail } from '../types/WorkflowRunDetail';
 import { OrchestratorEmptyState } from '../ui/OrchestratorEmptyState';
@@ -208,17 +209,20 @@ export const WorkflowRunsTabContent = ({
   const [isLogsDialogOpen, setIsLogsDialogOpen] = useState(false);
   const [logsInstanceId, setLogsInstanceId] = useState('');
   const [logsProcessName, setLogsProcessName] = useState('');
+  const [logsSourceId, setLogsSourceId] = useState<string | undefined>();
 
   const handleCloseLogsDialog = useCallback(() => {
     setIsLogsDialogOpen(false);
     setLogsInstanceId('');
     setLogsProcessName('');
+    setLogsSourceId(undefined);
   }, []);
 
   const handleViewLogs = useCallback(
-    (instanceId: string, processName: string) => {
+    (instanceId: string, processName: string, sourceId?: string) => {
       setLogsInstanceId(instanceId);
       setLogsProcessName(processName);
+      setLogsSourceId(sourceId);
       setIsLogsDialogOpen(true);
     },
     [],
@@ -232,13 +236,16 @@ export const WorkflowRunsTabContent = ({
   }, []);
 
   const handleViewRunVariables = useCallback(
-    async (instanceId: string) => {
+    async (instanceId: string, sourceId?: string) => {
       setVariablesLoading(true);
       setVariablesError(undefined);
       setInstanceVariables({});
 
       try {
-        const response = await orchestratorApi.getInstance(instanceId);
+        const response = await orchestratorApi.getInstance(
+          instanceId,
+          sourceId,
+        );
         const variables = getInstanceVariables(response.data.workflowdata);
         if (!hasInstanceVariables(response.data.workflowdata)) {
           return;
@@ -509,18 +516,25 @@ export const WorkflowRunsTabContent = ({
         render: data =>
           entityRef ? (
             <Link
-              to={entityInstanceLink({
-                namespace,
-                kind,
-                name,
-                workflowId,
-                instanceId: data.id,
-              })}
+              to={buildUrl(
+                entityInstanceLink({
+                  namespace,
+                  kind,
+                  name,
+                  workflowId,
+                  instanceId: data.id,
+                }),
+                { sourceId: data.sourceId },
+              )}
             >
               {data.id}
             </Link>
           ) : (
-            <Link to={workflowInstanceLink({ instanceId: data.id })}>
+            <Link
+              to={buildUrl(workflowInstanceLink({ instanceId: data.id }), {
+                sourceId: data.sourceId,
+              })}
+            >
               {data.id}
             </Link>
           ),
@@ -534,7 +548,12 @@ export const WorkflowRunsTabContent = ({
               field: 'processName',
               customSort: stableApplyBackendSort,
               render: (data: WorkflowRunDetail) => (
-                <Link to={workflowPageLink({ workflowId: data.workflowId })}>
+                <Link
+                  to={buildUrl(
+                    workflowPageLink({ workflowId: data.workflowId }),
+                    { sourceId: data.sourceId },
+                  )}
+                >
                   {data.processName}
                 </Link>
               ),
@@ -569,7 +588,9 @@ export const WorkflowRunsTabContent = ({
               <MuiLink
                 component="button"
                 variant="body2"
-                onClick={() => handleViewLogs(data.id, data.processName)}
+                onClick={() =>
+                  handleViewLogs(data.id, data.processName, data.sourceId)
+                }
                 sx={{
                   textDecoration: 'none',
                   '&:hover': { textDecoration: 'none' },
@@ -654,7 +675,7 @@ export const WorkflowRunsTabContent = ({
           ? t('table.actions.viewRunVariables')
           : t('messages.noVariablesFound'),
         disabled: !rowData.hasVariables,
-        onClick: () => handleViewRunVariables(rowData.id),
+        onClick: () => handleViewRunVariables(rowData.id, rowData.sourceId),
       }),
     ];
   }, [canViewRunVariables, handleViewRunVariables, t]);
@@ -714,6 +735,7 @@ export const WorkflowRunsTabContent = ({
         open={isLogsDialogOpen}
         onClose={handleCloseLogsDialog}
         instanceId={logsInstanceId}
+        sourceId={logsSourceId}
         processName={logsProcessName}
       />
     </>

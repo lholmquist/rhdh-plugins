@@ -61,6 +61,7 @@ export function createGetWorkflowParamsAction(
           await api.getWorkflowInputSchemaById(
             workflowId,
             undefined,
+            undefined,
             reqConfigOption,
           );
         const inputSchema: JsonObject | undefined =

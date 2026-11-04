@@ -67,6 +67,9 @@ export const mapProcessInstanceToDetails = (
 
   return {
     id: instance.id,
+    sourceId: instance.sourceId,
+    sourceName: instance.sourceName,
+    oslVersion: instance.oslVersion,
     processName: instance.processName || VALUE_UNAVAILABLE,
     workflowId: instance.processId,
     start: started,
@@ -166,18 +169,22 @@ export const WorkflowInstancePageContent: React.FC<{
     const res = await orchestratorApi.getWorkflowDataInputSchema(
       workflowId,
       instanceId,
+      instance.sourceId,
     );
     return res.data;
-  }, [orchestratorApi, workflowId, instanceId]);
+  }, [orchestratorApi, workflowId, instanceId, instance.sourceId]);
 
   const {
     value: workflowSource,
     loading: loadingWorkflowSource,
     error: workflowSourceError,
   } = useAsync(async (): Promise<string | undefined> => {
-    const res = await orchestratorApi.getWorkflowSource(workflowId);
+    const res = await orchestratorApi.getWorkflowSource(
+      workflowId,
+      instance.sourceId,
+    );
     return res.data;
-  }, [orchestratorApi, workflowId]);
+  }, [orchestratorApi, workflowId, instance.sourceId]);
 
   const [isVariablesDialogOpen, setIsVariablesDialogOpen] = useState(false);
 

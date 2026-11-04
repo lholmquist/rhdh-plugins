@@ -368,6 +368,24 @@ export interface ProcessInstanceDTO {
      */
     'id': string;
     /**
+     * Stable identifier of the Data Index service that returned this instance
+     * @type {string}
+     * @memberof ProcessInstanceDTO
+     */
+    'sourceId'?: string;
+    /**
+     * Display name of the Data Index service that returned this instance
+     * @type {string}
+     * @memberof ProcessInstanceDTO
+     */
+    'sourceName'?: string;
+    /**
+     * Configured OSL version for the Data Index service, when known
+     * @type {string}
+     * @memberof ProcessInstanceDTO
+     */
+    'oslVersion'?: string;
+    /**
      * Process definition version
      * @type {string}
      * @memberof ProcessInstanceDTO
@@ -503,6 +521,12 @@ export interface ProcessInstanceListResultDTO {
      * @memberof ProcessInstanceListResultDTO
      */
     'totalCount'?: number;
+    /**
+     * Data Index source IDs that could not be queried for this result
+     * @type {Array<string>}
+     * @memberof ProcessInstanceListResultDTO
+     */
+    'unavailableSourceIds'?: Array<string>;
     /**
      * 
      * @type {Array<ProcessInstanceDTO>}
@@ -1047,10 +1071,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          * Aborts a workflow instance identified by the provided instanceId.
          * @summary Abort a workflow instance
          * @param {string} instanceId The identifier of the workflow instance to abort.
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        abortWorkflow: async (instanceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        abortWorkflow: async (instanceId: string, sourceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'instanceId' is not null or undefined
             assertParamExists('abortWorkflow', 'instanceId', instanceId)
             const localVarPath = `/v2/workflows/instances/{instanceId}/abort`
@@ -1065,6 +1090,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
+            }
 
 
     
@@ -1121,10 +1150,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          * Get a workflow execution/run (instance)
          * @summary Get Workflow Instance by ID
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getInstanceById: async (instanceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getInstanceById: async (instanceId: string, sourceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'instanceId' is not null or undefined
             assertParamExists('getInstanceById', 'instanceId', instanceId)
             const localVarPath = `/v2/workflows/instances/{instanceId}`
@@ -1139,6 +1169,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
+            }
 
 
     
@@ -1189,10 +1223,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          * Get the workflow input schema. It defines the input fields of the workflow
          * @param {string} workflowId ID of the workflow to fetch
          * @param {string} [instanceId] ID of instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowInputSchemaById: async (workflowId: string, instanceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getWorkflowInputSchemaById: async (workflowId: string, instanceId?: string, sourceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'workflowId' is not null or undefined
             assertParamExists('getWorkflowInputSchemaById', 'workflowId', workflowId)
             const localVarPath = `/v2/workflows/{workflowId}/inputSchema`
@@ -1210,6 +1245,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
 
             if (instanceId !== undefined) {
                 localVarQueryParameter['instanceId'] = instanceId;
+            }
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
             }
 
 
@@ -1264,11 +1303,12 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
         /**
          * Returns the log for a given workflow ID.
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {boolean} [rawlog] whether to return the raw log or not
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowLogById: async (instanceId: string, rawlog?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getWorkflowLogById: async (instanceId: string, sourceId?: string, rawlog?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'instanceId' is not null or undefined
             assertParamExists('getWorkflowLogById', 'instanceId', instanceId)
             const localVarPath = `/v2/workflows/instances/{instanceId}/logs`
@@ -1283,6 +1323,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
+            }
 
             if (rawlog !== undefined) {
                 localVarQueryParameter['rawlog'] = rawlog;
@@ -1335,10 +1379,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
         /**
          * Get the workflow\'s definition
          * @param {string} workflowId ID of the workflow to fetch
+         * @param {string} [sourceId] Data Index source ID for the workflow, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowSourceById: async (workflowId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getWorkflowSourceById: async (workflowId: string, sourceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'workflowId' is not null or undefined
             assertParamExists('getWorkflowSourceById', 'workflowId', workflowId)
             const localVarPath = `/v2/workflows/{workflowId}/source`
@@ -1353,6 +1398,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
+            }
 
 
     
@@ -1500,10 +1549,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          * @param {string} workflowId ID of the workflow
          * @param {string} instanceId ID of the instance to retrigger
          * @param {RetriggerInstanceRequestDTO} retriggerInstanceRequestDTO 
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        retriggerInstance: async (workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        retriggerInstance: async (workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, sourceId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'workflowId' is not null or undefined
             assertParamExists('retriggerInstance', 'workflowId', workflowId)
             // verify required parameter 'instanceId' is not null or undefined
@@ -1523,6 +1573,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (sourceId !== undefined) {
+                localVarQueryParameter['sourceId'] = sourceId;
+            }
 
 
     
@@ -1552,11 +1606,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
          * Aborts a workflow instance identified by the provided instanceId.
          * @summary Abort a workflow instance
          * @param {string} instanceId The identifier of the workflow instance to abort.
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async abortWorkflow(instanceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.abortWorkflow(instanceId, options);
+        async abortWorkflow(instanceId: string, sourceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.abortWorkflow(instanceId, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.abortWorkflow']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1579,11 +1634,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
          * Get a workflow execution/run (instance)
          * @summary Get Workflow Instance by ID
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getInstanceById(instanceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProcessInstanceDTO>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getInstanceById(instanceId, options);
+        async getInstanceById(instanceId: string, sourceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProcessInstanceDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getInstanceById(instanceId, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getInstanceById']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1605,11 +1661,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
          * Get the workflow input schema. It defines the input fields of the workflow
          * @param {string} workflowId ID of the workflow to fetch
          * @param {string} [instanceId] ID of instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getWorkflowInputSchemaById(workflowId: string, instanceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<InputSchemaResponseDTO>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowInputSchemaById(workflowId, instanceId, options);
+        async getWorkflowInputSchemaById(workflowId: string, instanceId?: string, sourceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<InputSchemaResponseDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowInputSchemaById(workflowId, instanceId, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getWorkflowInputSchemaById']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1631,12 +1688,13 @@ export const DefaultApiFp = function(configuration?: Configuration) {
         /**
          * Returns the log for a given workflow ID.
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {boolean} [rawlog] whether to return the raw log or not
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getWorkflowLogById(instanceId: string, rawlog?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<WorkflowLogsResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowLogById(instanceId, rawlog, options);
+        async getWorkflowLogById(instanceId: string, sourceId?: string, rawlog?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<WorkflowLogsResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowLogById(instanceId, sourceId, rawlog, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getWorkflowLogById']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1656,11 +1714,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
         /**
          * Get the workflow\'s definition
          * @param {string} workflowId ID of the workflow to fetch
+         * @param {string} [sourceId] Data Index source ID for the workflow, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getWorkflowSourceById(workflowId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowSourceById(workflowId, options);
+        async getWorkflowSourceById(workflowId: string, sourceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getWorkflowSourceById(workflowId, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getWorkflowSourceById']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1719,11 +1778,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
          * @param {string} workflowId ID of the workflow
          * @param {string} instanceId ID of the instance to retrigger
          * @param {RetriggerInstanceRequestDTO} retriggerInstanceRequestDTO 
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<object>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, options);
+        async retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, sourceId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<object>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.retriggerInstance']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1742,11 +1802,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          * Aborts a workflow instance identified by the provided instanceId.
          * @summary Abort a workflow instance
          * @param {string} instanceId The identifier of the workflow instance to abort.
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        abortWorkflow(instanceId: string, options?: any): AxiosPromise<string> {
-            return localVarFp.abortWorkflow(instanceId, options).then((request) => request(axios, basePath));
+        abortWorkflow(instanceId: string, sourceId?: string, options?: any): AxiosPromise<string> {
+            return localVarFp.abortWorkflow(instanceId, sourceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Execute a workflow
@@ -1763,11 +1824,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          * Get a workflow execution/run (instance)
          * @summary Get Workflow Instance by ID
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getInstanceById(instanceId: string, options?: any): AxiosPromise<ProcessInstanceDTO> {
-            return localVarFp.getInstanceById(instanceId, options).then((request) => request(axios, basePath));
+        getInstanceById(instanceId: string, sourceId?: string, options?: any): AxiosPromise<ProcessInstanceDTO> {
+            return localVarFp.getInstanceById(instanceId, sourceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Retrieve an array of workflow executions (instances)
@@ -1783,11 +1845,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          * Get the workflow input schema. It defines the input fields of the workflow
          * @param {string} workflowId ID of the workflow to fetch
          * @param {string} [instanceId] ID of instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowInputSchemaById(workflowId: string, instanceId?: string, options?: any): AxiosPromise<InputSchemaResponseDTO> {
-            return localVarFp.getWorkflowInputSchemaById(workflowId, instanceId, options).then((request) => request(axios, basePath));
+        getWorkflowInputSchemaById(workflowId: string, instanceId?: string, sourceId?: string, options?: any): AxiosPromise<InputSchemaResponseDTO> {
+            return localVarFp.getWorkflowInputSchemaById(workflowId, instanceId, sourceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Retrieve an array of workflow executions (instances) for the given workflow
@@ -1803,12 +1866,13 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
         /**
          * Returns the log for a given workflow ID.
          * @param {string} instanceId ID of the workflow instance
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {boolean} [rawlog] whether to return the raw log or not
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowLogById(instanceId: string, rawlog?: boolean, options?: any): AxiosPromise<WorkflowLogsResponse> {
-            return localVarFp.getWorkflowLogById(instanceId, rawlog, options).then((request) => request(axios, basePath));
+        getWorkflowLogById(instanceId: string, sourceId?: string, rawlog?: boolean, options?: any): AxiosPromise<WorkflowLogsResponse> {
+            return localVarFp.getWorkflowLogById(instanceId, sourceId, rawlog, options).then((request) => request(axios, basePath));
         },
         /**
          * Returns the key fields of the workflow including data on the last run instance
@@ -1822,11 +1886,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
         /**
          * Get the workflow\'s definition
          * @param {string} workflowId ID of the workflow to fetch
+         * @param {string} [sourceId] Data Index source ID for the workflow, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getWorkflowSourceById(workflowId: string, options?: any): AxiosPromise<string> {
-            return localVarFp.getWorkflowSourceById(workflowId, options).then((request) => request(axios, basePath));
+        getWorkflowSourceById(workflowId: string, sourceId?: string, options?: any): AxiosPromise<string> {
+            return localVarFp.getWorkflowSourceById(workflowId, sourceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Retrieve array with the status of all instances
@@ -1870,11 +1935,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          * @param {string} workflowId ID of the workflow
          * @param {string} instanceId ID of the instance to retrigger
          * @param {RetriggerInstanceRequestDTO} retriggerInstanceRequestDTO 
+         * @param {string} [sourceId] Data Index source ID for the instance, when known
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, options?: any): AxiosPromise<object> {
-            return localVarFp.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, options).then((request) => request(axios, basePath));
+        retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, sourceId?: string, options?: any): AxiosPromise<object> {
+            return localVarFp.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -1890,12 +1956,13 @@ export class DefaultApi extends BaseAPI {
      * Aborts a workflow instance identified by the provided instanceId.
      * @summary Abort a workflow instance
      * @param {string} instanceId The identifier of the workflow instance to abort.
+     * @param {string} [sourceId] Data Index source ID for the instance, when known
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public abortWorkflow(instanceId: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).abortWorkflow(instanceId, options).then((request) => request(this.axios, this.basePath));
+    public abortWorkflow(instanceId: string, sourceId?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).abortWorkflow(instanceId, sourceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1915,12 +1982,13 @@ export class DefaultApi extends BaseAPI {
      * Get a workflow execution/run (instance)
      * @summary Get Workflow Instance by ID
      * @param {string} instanceId ID of the workflow instance
+     * @param {string} [sourceId] Data Index source ID for the instance, when known
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public getInstanceById(instanceId: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getInstanceById(instanceId, options).then((request) => request(this.axios, this.basePath));
+    public getInstanceById(instanceId: string, sourceId?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getInstanceById(instanceId, sourceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1939,12 +2007,13 @@ export class DefaultApi extends BaseAPI {
      * Get the workflow input schema. It defines the input fields of the workflow
      * @param {string} workflowId ID of the workflow to fetch
      * @param {string} [instanceId] ID of instance
+     * @param {string} [sourceId] Data Index source ID for the instance, when known
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public getWorkflowInputSchemaById(workflowId: string, instanceId?: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getWorkflowInputSchemaById(workflowId, instanceId, options).then((request) => request(this.axios, this.basePath));
+    public getWorkflowInputSchemaById(workflowId: string, instanceId?: string, sourceId?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getWorkflowInputSchemaById(workflowId, instanceId, sourceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1963,13 +2032,14 @@ export class DefaultApi extends BaseAPI {
     /**
      * Returns the log for a given workflow ID.
      * @param {string} instanceId ID of the workflow instance
+     * @param {string} [sourceId] Data Index source ID for the instance, when known
      * @param {boolean} [rawlog] whether to return the raw log or not
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public getWorkflowLogById(instanceId: string, rawlog?: boolean, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getWorkflowLogById(instanceId, rawlog, options).then((request) => request(this.axios, this.basePath));
+    public getWorkflowLogById(instanceId: string, sourceId?: string, rawlog?: boolean, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getWorkflowLogById(instanceId, sourceId, rawlog, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1986,12 +2056,13 @@ export class DefaultApi extends BaseAPI {
     /**
      * Get the workflow\'s definition
      * @param {string} workflowId ID of the workflow to fetch
+     * @param {string} [sourceId] Data Index source ID for the workflow, when known
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public getWorkflowSourceById(workflowId: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getWorkflowSourceById(workflowId, options).then((request) => request(this.axios, this.basePath));
+    public getWorkflowSourceById(workflowId: string, sourceId?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getWorkflowSourceById(workflowId, sourceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -2044,12 +2115,13 @@ export class DefaultApi extends BaseAPI {
      * @param {string} workflowId ID of the workflow
      * @param {string} instanceId ID of the instance to retrigger
      * @param {RetriggerInstanceRequestDTO} retriggerInstanceRequestDTO 
+     * @param {string} [sourceId] Data Index source ID for the instance, when known
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApi
      */
-    public retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, options).then((request) => request(this.axios, this.basePath));
+    public retriggerInstance(workflowId: string, instanceId: string, retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO, sourceId?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

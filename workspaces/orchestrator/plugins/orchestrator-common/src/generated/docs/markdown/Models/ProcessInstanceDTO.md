@@ -4,6 +4,9 @@
 | Name | Type | Description | Notes |
 |------------ | ------------- | ------------- | -------------|
 | **id** | **String** |  | [default to null] |
+| **sourceId** | **String** | Stable identifier of the Data Index service that returned this instance | [optional] [default to null] |
+| **sourceName** | **String** | Display name of the Data Index service that returned this instance | [optional] [default to null] |
+| **oslVersion** | **String** | Configured OSL version for the Data Index service, when known | [optional] [default to null] |
 | **version** | **String** | Process definition version | [optional] [default to null] |
 | **processId** | **String** |  | [default to null] |
 | **processName** | **String** |  | [optional] [default to null] |

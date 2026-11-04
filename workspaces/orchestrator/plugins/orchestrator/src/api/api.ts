@@ -33,12 +33,16 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-orchestrator-common';
 
 export interface OrchestratorApi {
-  abortWorkflowInstance(instanceId: string): Promise<AxiosResponse<string>>;
+  abortWorkflowInstance(
+    instanceId: string,
+    sourceId?: string,
+  ): Promise<AxiosResponse<string>>;
 
   retriggerInstance(
     workflowId: string,
     instanceId: string,
     authTokens?: AuthToken[],
+    sourceId?: string,
   ): Promise<AxiosResponse<object>>;
 
   executeWorkflow(args: {
@@ -49,13 +53,20 @@ export interface OrchestratorApi {
     targetEntity?: string;
   }): Promise<AxiosResponse<ExecuteWorkflowResponseDTO>>;
 
-  getWorkflowSource(workflowId: string): Promise<AxiosResponse<string>>;
+  getWorkflowSource(
+    workflowId: string,
+    sourceId?: string,
+  ): Promise<AxiosResponse<string>>;
 
-  getInstance(instanceId: string): Promise<AxiosResponse<ProcessInstanceDTO>>;
+  getInstance(
+    instanceId: string,
+    sourceId?: string,
+  ): Promise<AxiosResponse<ProcessInstanceDTO>>;
 
   getWorkflowDataInputSchema(
     workflowId: string,
     instanceId?: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<InputSchemaResponseDTO>>;
 
   getWorkflowOverview(
@@ -81,6 +92,7 @@ export interface OrchestratorApi {
 
   getInstanceLogs(
     instanceId: string,
+    sourceId?: string,
   ): Promise<AxiosResponse<WorkflowInstanceLogsDTO>>;
 }
 

@@ -44,10 +44,33 @@ export type OrchestratorFilters =
   | { not: OrchestratorFilters }
   | OrchestratorFilter;
 
-export type WorkflowIdParam = { workflowId: string };
+export type WorkflowIdParam = { workflowId: string; sourceId?: string };
 
 export type WorkflowIdRuleParams = {
-  workflowIds: string[];
+  workflowIds?: string[];
+  workflowReferences?: string[];
+};
+
+export const serializeWorkflowReference = (
+  sourceId: string,
+  workflowId: string,
+): string => JSON.stringify([sourceId, workflowId]);
+
+const matchesSerializedWorkflowReference = (
+  serializedReference: string,
+  workflow: WorkflowIdParam,
+): boolean => {
+  try {
+    const reference = JSON.parse(serializedReference) as unknown;
+    return (
+      Array.isArray(reference) &&
+      reference.length === 2 &&
+      reference[0] === (workflow.sourceId ?? 'default') &&
+      reference[1] === workflow.workflowId
+    );
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -71,16 +94,37 @@ export const isWorkflowId = createPermissionRule<
   name: 'IS_ALLOWED_WORKFLOW_ID',
   description: 'Allow workflows matching the specified workflow IDs',
   resourceRef: orchestratorWorkflowResourceRef,
-  paramsSchema: z.object({
-    workflowIds: z.array(z.string()).describe('List of workflows IDs to match'),
-  }),
-  apply: (workflow: WorkflowIdParam, { workflowIds }: WorkflowIdRuleParams) => {
-    return workflowIds.includes(workflow.workflowId);
-  },
-  toQuery: ({ workflowIds }: WorkflowIdRuleParams) => ({
-    key: 'workflowIds',
-    values: workflowIds,
-  }),
+  paramsSchema: z
+    .object({
+      workflowIds: z
+        .array(z.string())
+        .optional()
+        .describe('List of workflow IDs to match across sources'),
+      workflowReferences: z
+        .array(z.string())
+        .optional()
+        .describe('List of JSON-encoded [sourceId, workflowId] pairs to match'),
+    })
+    .refine(
+      params =>
+        params.workflowIds !== undefined ||
+        params.workflowReferences !== undefined,
+      'Specify workflowIds or workflowReferences',
+    ),
+  apply: (
+    workflow: WorkflowIdParam,
+    { workflowIds, workflowReferences }: WorkflowIdRuleParams,
+  ) =>
+    Boolean(
+      workflowIds?.includes(workflow.workflowId) ||
+      workflowReferences?.some(reference =>
+        matchesSerializedWorkflowReference(reference, workflow),
+      ),
+    ),
+  toQuery: ({ workflowIds, workflowReferences }: WorkflowIdRuleParams) =>
+    workflowReferences
+      ? { key: 'workflowReferences', values: workflowReferences }
+      : { key: 'workflowIds', values: workflowIds ?? [] },
 });
 
 /**

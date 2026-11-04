@@ -14,9 +14,13 @@
  * limitations under the License.
  */
 
+import { LoggerService } from '@backstage/backend-plugin-api';
+import { NotFoundError } from '@backstage/errors';
+
 import {
   AuthToken,
   Filter,
+  fromWorkflowSource,
   ProcessInstance,
   ProcessInstanceDTO,
   ProcessInstanceVariables,
@@ -37,6 +41,76 @@ import type {
 import { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
 
+export interface WorkflowInstanceReference {
+  sourceId: string;
+  definitionId: string;
+}
+
+export interface WorkflowInstancesResult {
+  instances: ProcessInstance[];
+  totalCount: number;
+  unavailableSourceIds: string[];
+}
+
+function compareInstanceValues(
+  left: unknown,
+  right: unknown,
+  sortField: string,
+): number {
+  if (left === undefined || left === null) {
+    return right === undefined || right === null ? 0 : 1;
+  }
+  if (right === undefined || right === null) {
+    return -1;
+  }
+  if (typeof left === 'number' && typeof right === 'number') {
+    return left - right;
+  }
+  if (
+    (sortField === 'start' || sortField === 'end') &&
+    typeof left === 'string' &&
+    typeof right === 'string'
+  ) {
+    const leftTime = Date.parse(left);
+    const rightTime = Date.parse(right);
+    if (Number.isFinite(leftTime) && Number.isFinite(rightTime)) {
+      return leftTime - rightTime;
+    }
+  }
+  return String(left).localeCompare(String(right), undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  });
+}
+
+function compareInstances(
+  left: ProcessInstance,
+  right: ProcessInstance,
+  sortField: string,
+  order: string,
+): number {
+  const leftValue = (left as unknown as Record<string, unknown>)[sortField];
+  const rightValue = (right as unknown as Record<string, unknown>)[sortField];
+  const comparison = compareInstanceValues(leftValue, rightValue, sortField);
+  if (comparison !== 0) {
+    if (
+      leftValue === undefined ||
+      leftValue === null ||
+      rightValue === undefined ||
+      rightValue === null
+    ) {
+      return comparison;
+    }
+    return order === 'DESC' ? -comparison : comparison;
+  }
+
+  return (
+    (left.sourceId ?? '').localeCompare(right.sourceId ?? '') ||
+    left.processId.localeCompare(right.processId) ||
+    left.id.localeCompare(right.id)
+  );
+}
+
 export class OrchestratorService {
   private readonly dataIndexSources: readonly DataIndexServiceSource[];
   private readonly primaryDataIndexSource: DataIndexServiceSource;
@@ -47,6 +121,7 @@ export class OrchestratorService {
     private readonly workflowCacheService: WorkflowCacheService,
     private readonly workflowLogProvider?: WorkflowLogProvider,
     dataIndexServiceRegistry?: DataIndexServiceRegistry,
+    private readonly logger?: LoggerService,
   ) {
     this.primaryDataIndexSource = dataIndexServiceRegistry?.primarySource ?? {
       id: 'default',
@@ -64,6 +139,24 @@ export class OrchestratorService {
     return this.workflowCacheService.definitionIds;
   }
 
+  public getWorkflowReferences(): WorkflowInstanceReference[] {
+    return (this.workflowCacheService.workflowReferences ?? []).map(
+      ({ sourceId, definitionId }) => ({ sourceId, definitionId }),
+    );
+  }
+
+  private getDataIndexSource(sourceId?: string): DataIndexServiceSource {
+    if (sourceId === undefined) {
+      return this.primaryDataIndexSource;
+    }
+
+    const source = this.dataIndexSources.find(item => item.id === sourceId);
+    if (!source) {
+      throw new NotFoundError(`Data Index source "${sourceId}" not found.`);
+    }
+    return source;
+  }
+
   public async abortWorkflowInstance(args: {
     definitionId: string;
     instanceId: string;
@@ -74,9 +167,12 @@ export class OrchestratorService {
 
   public async fetchWorkflowInfo(args: {
     definitionId: string;
+    sourceId?: string;
   }): Promise<WorkflowInfo | undefined> {
-    const { definitionId } = args;
-    return await this.dataIndexService.fetchWorkflowInfo(definitionId);
+    const { definitionId, sourceId } = args;
+    return await this.getDataIndexSource(
+      sourceId,
+    ).dataIndexService.fetchWorkflowInfo(definitionId);
   }
 
   public async fetchInstances(args: {
@@ -88,10 +184,102 @@ export class OrchestratorService {
       ? args.workflowIds
       : this.workflowCacheService.definitionIds;
     return await this.dataIndexService.fetchInstances({
-      definitionIds: definitionIds,
+      definitionIds,
       pagination: args.pagination,
       filter: args.filter,
     });
+  }
+
+  public async fetchInstancesResult(args: {
+    pagination?: Pagination;
+    filter?: Filter;
+    workflowIds?: string[];
+    workflowReferences?: WorkflowInstanceReference[];
+  }): Promise<WorkflowInstancesResult> {
+    const cachedReferences = (
+      this.workflowCacheService.workflowReferences ?? []
+    ).map(({ sourceId, definitionId }) => ({ sourceId, definitionId }));
+    let workflowReferences = args.workflowReferences;
+
+    if (!workflowReferences && cachedReferences.length > 0) {
+      workflowReferences = args.workflowIds
+        ? cachedReferences.filter(reference =>
+            args.workflowIds?.includes(reference.definitionId),
+          )
+        : cachedReferences;
+    }
+
+    if (workflowReferences?.length === 0) {
+      return { instances: [], totalCount: 0, unavailableSourceIds: [] };
+    }
+
+    const sourceResults = await Promise.all(
+      this.dataIndexSources.map(async source => {
+        const referencesForSource = workflowReferences?.filter(
+          reference => reference.sourceId === source.id,
+        );
+
+        if (workflowReferences && referencesForSource?.length === 0) {
+          return { sourceId: source.id, instances: [] as ProcessInstance[] };
+        }
+
+        const definitionIds = workflowReferences
+          ? referencesForSource?.map(reference => reference.definitionId)
+          : args.workflowIds;
+
+        try {
+          const instances = await source.dataIndexService.fetchInstances({
+            definitionIds,
+            filter: args.filter,
+          });
+          return {
+            sourceId: source.id,
+            instances: instances.map(instance => ({
+              ...instance,
+              sourceId: source.id,
+              sourceName: source.name,
+              oslVersion: source.oslVersion,
+            })),
+          };
+        } catch (error) {
+          if (this.dataIndexSources.length === 1) {
+            throw error;
+          }
+
+          this.logger?.error(
+            `Failed to fetch instances from Data Index source ${source.id}: ${error}`,
+          );
+          return {
+            sourceId: source.id,
+            error,
+            instances: [] as ProcessInstance[],
+          };
+        }
+      }),
+    );
+
+    const unavailableSourceIds = sourceResults
+      .filter(result => 'error' in result)
+      .map(result => result.sourceId);
+    const allInstances = sourceResults.flatMap(result => result.instances);
+    const totalCount = allInstances.length;
+    const sortField = args.pagination?.sortField ?? 'start';
+    const order = args.pagination?.order?.toUpperCase() ?? 'ASC';
+    allInstances.sort((left, right) =>
+      compareInstances(left, right, sortField, order),
+    );
+
+    const offset = Math.max(0, args.pagination?.offset ?? 0);
+    const pageEnd =
+      args.pagination?.limit === undefined
+        ? undefined
+        : offset + Math.max(0, args.pagination.limit);
+
+    return {
+      instances: allInstances.slice(offset, pageEnd),
+      totalCount,
+      unavailableSourceIds,
+    };
   }
 
   public async fetchDefinitionIdsFromInstances(args: {
@@ -119,24 +307,39 @@ export class OrchestratorService {
 
   public async fetchWorkflowSource(args: {
     definitionId: string;
+    sourceId?: string;
   }): Promise<string | undefined> {
-    const { definitionId } = args;
-    return await this.dataIndexService.fetchWorkflowSource(definitionId);
+    const { definitionId, sourceId } = args;
+    return await this.getDataIndexSource(
+      sourceId,
+    ).dataIndexService.fetchWorkflowSource(definitionId);
   }
 
   public async fetchInstanceVariables(args: {
     instanceId: string;
+    sourceId?: string;
   }): Promise<object | undefined> {
-    const { instanceId } = args;
-    return await this.dataIndexService.fetchInstanceVariables(instanceId);
+    const { instanceId, sourceId } = args;
+    return await this.getDataIndexSource(
+      sourceId,
+    ).dataIndexService.fetchInstanceVariables(instanceId);
   }
 
   public async fetchInstance(args: {
     instanceId: string;
+    sourceId?: string;
   }): Promise<ProcessInstance | undefined> {
-    const { instanceId } = args;
-    const instance = await this.dataIndexService.fetchInstance(instanceId);
-    return instance;
+    const { instanceId, sourceId } = args;
+    const source = this.getDataIndexSource(sourceId);
+    const instance = await source.dataIndexService.fetchInstance(instanceId);
+    return instance
+      ? {
+          ...instance,
+          sourceId: source.id,
+          sourceName: source.name,
+          oslVersion: source.oslVersion,
+        }
+      : undefined;
   }
 
   // SonataFlow Service Wrapper
@@ -150,9 +353,18 @@ export class OrchestratorService {
 
   public async fetchWorkflowDefinition(args: {
     definitionId: string;
+    sourceId?: string;
   }): Promise<WorkflowDefinition | undefined> {
-    const { definitionId } = args;
-    return await this.sonataFlowService.fetchWorkflowDefinition(definitionId);
+    const { definitionId, sourceId } = args;
+    if (sourceId === undefined) {
+      return await this.sonataFlowService.fetchWorkflowDefinition(definitionId);
+    }
+
+    const source =
+      await this.getDataIndexSource(
+        sourceId,
+      ).dataIndexService.fetchWorkflowSource(definitionId);
+    return source ? fromWorkflowSource(source) : undefined;
   }
 
   public async fetchWorkflowOverviews(args: {

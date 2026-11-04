@@ -93,6 +93,20 @@ export const createListInstancesAction = ({
           instances: z.array(
             z.object({
               instanceId: z.string().describe('The workflow instance ID'),
+              sourceId: z
+                .string()
+                .optional()
+                .describe('The Data Index source that returned the instance'),
+              sourceName: z
+                .string()
+                .optional()
+                .describe('The display name of the Data Index source'),
+              oslVersion: z
+                .string()
+                .optional()
+                .describe(
+                  'The configured OSL version for the Data Index source',
+                ),
               workflowId: z.string().describe('The workflow definition ID'),
               workflowName: z
                 .string()
@@ -109,6 +123,10 @@ export const createListInstancesAction = ({
                 .describe('When the instance ended, as an ISO timestamp'),
             }),
           ),
+          unavailableSourceIds: z
+            .array(z.string())
+            .optional()
+            .describe('Data Index source IDs that could not be queried'),
         }),
     },
     action: async ({ input, credentials }) => {
@@ -118,17 +136,17 @@ export const createListInstancesAction = ({
         orchestratorWorkflowPermission,
       );
 
-      const allWorkflowIds = orchestratorService.getWorkflowIds();
-      const authorizedWorkflowIds =
-        await workflowAuth.filterAuthorizedWorkflowIds(
+      const allWorkflowReferences = orchestratorService.getWorkflowReferences();
+      const authorizedWorkflowReferences =
+        await workflowAuth.filterAuthorizedWorkflowReferences(
           credentials,
           permissions,
-          allWorkflowIds,
+          allWorkflowReferences,
           conditionTransformer,
           logger,
         );
 
-      if (authorizedWorkflowIds.length === 0) {
+      if (authorizedWorkflowReferences.length === 0) {
         return { output: { instances: [] } };
       }
 
@@ -158,16 +176,19 @@ export const createListInstancesAction = ({
         offset: input.offset ?? 0,
       };
 
-      const rawInstances = await orchestratorService.fetchInstances({
+      const fetchedInstances = await orchestratorService.fetchInstancesResult({
         filter,
-        workflowIds: authorizedWorkflowIds,
+        workflowReferences: authorizedWorkflowReferences,
         pagination,
       });
 
-      const instances = rawInstances
+      const instances = fetchedInstances.instances
         .map(mapToProcessInstanceDTO)
         .map(instance => ({
           instanceId: instance.id,
+          sourceId: instance.sourceId,
+          sourceName: instance.sourceName,
+          oslVersion: instance.oslVersion,
           workflowId: instance.processId,
           workflowName: instance.processName,
           status: instance.state,
@@ -175,7 +196,14 @@ export const createListInstancesAction = ({
           endTime: instance.end,
         }));
 
-      return { output: { instances } };
+      return {
+        output: {
+          instances,
+          ...(fetchedInstances.unavailableSourceIds.length > 0
+            ? { unavailableSourceIds: fetchedInstances.unavailableSourceIds }
+            : {}),
+        },
+      };
     },
   });
 };

@@ -74,6 +74,12 @@ export type ProcessInstanceVariables = Record<string, unknown>;
 
 export interface ProcessInstance {
   id: string;
+  /** Configured Data Index source that returned this instance. */
+  sourceId?: string;
+  /** Display name of the Data Index source that returned this instance. */
+  sourceName?: string;
+  /** Configured OSL version for the Data Index source, when known. */
+  oslVersion?: string;
   /** Process definition version from the data index */
   version?: string;
   processId: string;

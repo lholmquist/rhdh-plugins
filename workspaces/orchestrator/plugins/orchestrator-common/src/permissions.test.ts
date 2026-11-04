@@ -56,6 +56,15 @@ describe('orchestrator permissions', () => {
     );
   });
 
+  it('source-qualifies workflow-specific read permissions outside the default source', () => {
+    expect(
+      orchestratorWorkflowSpecificPermission('my-workflow', 'source-b'),
+    ).toMatchObject({
+      name: 'orchestrator.workflow.source-b.my-workflow',
+      attributes: { action: 'read' },
+    });
+  });
+
   it('builds workflow-specific use permission', () => {
     expect(
       orchestratorWorkflowUseSpecificPermission('my-workflow'),

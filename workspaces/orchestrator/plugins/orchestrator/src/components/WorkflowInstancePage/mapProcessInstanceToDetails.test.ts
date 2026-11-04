@@ -28,6 +28,9 @@ describe('mapProcessInstanceToDetails', () => {
   it('maps a completed instance with duration and variables', () => {
     const instance = {
       id: 'inst-1',
+      sourceId: 'source-b',
+      sourceName: 'Source B',
+      oslVersion: 'v2',
       processId: 'wf-1',
       processName: 'Greeting',
       state: ProcessInstanceStatusDTO.Completed,
@@ -44,6 +47,9 @@ describe('mapProcessInstanceToDetails', () => {
     const details = mapProcessInstanceToDetails(instance, t);
 
     expect(details.id).toBe('inst-1');
+    expect(details.sourceId).toBe('source-b');
+    expect(details.sourceName).toBe('Source B');
+    expect(details.oslVersion).toBe('v2');
     expect(details.workflowId).toBe('wf-1');
     expect(details.processName).toBe('Greeting');
     expect(details.state).toBe(ProcessInstanceStatusDTO.Completed);

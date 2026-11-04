@@ -91,19 +91,19 @@ const isUserAuthorizedForInstanceAdminViewPermission = async (
   );
 };
 
-const filterAuthorizedWorkflowIds = async (
+const filterAuthorizedWorkflowReferences = async (
   request: HttpRequest,
   permissionsSvc: PermissionsService,
   httpAuth: HttpAuthService,
-  workflowIds: string[],
+  workflowReferences: Array<{ sourceId: string; definitionId: string }>,
   conditionTransformer: ConditionTransformer<OrchestratorFilters>,
   logger: LoggerService,
-): Promise<string[]> => {
+): Promise<Array<{ sourceId: string; definitionId: string }>> => {
   const credentials = await httpAuth.credentials(request);
-  return workflowAuth.filterAuthorizedWorkflowIds(
+  return workflowAuth.filterAuthorizedWorkflowReferences(
     credentials,
     permissionsSvc,
-    workflowIds,
+    workflowReferences,
     conditionTransformer,
     logger,
   );
@@ -279,6 +279,7 @@ function setupInternalRoutes(
     workflowId: string,
     genericPermission: ResourcePermission<'orchestrator-workflow'>,
     auditEvent: AuditorServiceEvent,
+    sourceId?: string,
   ): Promise<void> {
     const credentials = await httpAuth.credentials(request);
     const allowed = await workflowAuth.isWorkflowAccessAllowed(
@@ -289,6 +290,7 @@ function setupInternalRoutes(
       conditionTransformer,
       permissions,
       logger,
+      sourceId,
     );
 
     if (!allowed) {
@@ -374,6 +376,7 @@ function setupInternalRoutes(
     'getWorkflowSourceById',
     async (c, req, res, next) => {
       const workflowId = c.request.params.workflowId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
 
       const auditEvent = await auditor.createEvent({
         eventId: 'get-workflow-source',
@@ -381,6 +384,7 @@ function setupInternalRoutes(
         meta: {
           actionType: 'by-id',
           workflowId,
+          sourceId,
         },
       });
 
@@ -396,10 +400,14 @@ function setupInternalRoutes(
         workflowId,
         orchestratorWorkflowPermission,
         auditEvent,
+        sourceId,
       );
 
       try {
-        const result = await routerApi.v2.getWorkflowSourceById(workflowId);
+        const result = await routerApi.v2.getWorkflowSourceById(
+          workflowId,
+          sourceId,
+        );
         auditEvent.success();
         res.status(200).contentType('text/plain').send(result);
       } catch (error) {
@@ -469,6 +477,7 @@ function setupInternalRoutes(
     async (c, req: express.Request, res: express.Response, next) => {
       const workflowId = c.request.params.workflowId as string;
       const instanceId = c.request.params.instanceId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
       const token = req.headers.authorization?.split(' ')[1];
       const retriggerInstanceRequestDTO = req.body;
 
@@ -478,6 +487,7 @@ function setupInternalRoutes(
         meta: {
           workflowId,
           instanceId,
+          sourceId,
         },
       });
 
@@ -493,6 +503,7 @@ function setupInternalRoutes(
         workflowId,
         orchestratorWorkflowUsePermission,
         auditEvent,
+        sourceId,
       );
 
       await routerApi.v2
@@ -501,6 +512,7 @@ function setupInternalRoutes(
           instanceId,
           retriggerInstanceRequestDTO,
           token,
+          sourceId,
         )
         .then(result => {
           auditEvent.success();
@@ -589,6 +601,7 @@ function setupInternalRoutes(
     async (c, req: express.Request, res: express.Response, next) => {
       const workflowId = c.request.params.workflowId as string;
       const instanceId = c.request.query.instanceId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
 
       const auditEvent = await auditor.createEvent({
         eventId: 'get-workflow-input-schema',
@@ -613,11 +626,13 @@ function setupInternalRoutes(
           workflowId,
           orchestratorWorkflowPermission,
           auditEvent,
+          sourceId,
         );
 
         const workflowDefinition =
           await services.orchestratorService.fetchWorkflowInfo({
             definitionId: workflowId,
+            sourceId,
           });
 
         if (!workflowDefinition) {
@@ -635,6 +650,7 @@ function setupInternalRoutes(
         const definition =
           await services.orchestratorService.fetchWorkflowDefinition({
             definitionId: workflowId,
+            sourceId,
           });
 
         if (!definition) {
@@ -651,6 +667,7 @@ function setupInternalRoutes(
         const instanceVariables = instanceId
           ? await services.orchestratorService.fetchInstanceVariables({
               instanceId,
+              sourceId,
             })
           : undefined;
 
@@ -795,18 +812,21 @@ function setupInternalRoutes(
 
       try {
         // Once we assign user to the instance in the future, we can rework this filtering
-        const allWorkflowIds = routerApi.v2.getWorkflowIds();
-        const authorizedWorkflowIds: string[] =
-          await filterAuthorizedWorkflowIds(
+        const allWorkflowReferences = routerApi.v2.getWorkflowReferences();
+        const authorizedWorkflowReferences =
+          await filterAuthorizedWorkflowReferences(
             req,
             permissions,
             httpAuth,
-            allWorkflowIds,
+            allWorkflowReferences,
             conditionTransformer,
             logger,
           );
 
-        if (!authorizedWorkflowIds || authorizedWorkflowIds.length === 0) {
+        if (
+          !authorizedWorkflowReferences ||
+          authorizedWorkflowReferences.length === 0
+        ) {
           res.json([]);
           return;
         }
@@ -835,10 +855,11 @@ function setupInternalRoutes(
         const result = await routerApi.v2.getInstances(
           buildPagination(req),
           filters,
-          authorizedWorkflowIds,
+          undefined,
+          authorizedWorkflowReferences,
         );
 
-        auditEvent.success({ meta: { authorizedWorkflowIds } });
+        auditEvent.success({ meta: { authorizedWorkflowReferences } });
         res.json(result);
       } catch (error) {
         auditEvent.fail({ error });
@@ -852,6 +873,7 @@ function setupInternalRoutes(
     'getInstanceById',
     async (c, request: express.Request, res: express.Response, next) => {
       const instanceId = c.request.params.instanceId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
 
       const auditEvent = await auditor.createEvent({
         eventId: 'get-instance',
@@ -863,7 +885,10 @@ function setupInternalRoutes(
       });
 
       try {
-        const instance = await routerApi.v2.getInstanceById(instanceId);
+        const instance = await routerApi.v2.getInstanceById(
+          instanceId,
+          sourceId,
+        );
 
         const workflowId = instance.processId;
 
@@ -879,6 +904,7 @@ function setupInternalRoutes(
           workflowId,
           orchestratorWorkflowPermission,
           auditEvent,
+          instance.sourceId,
         );
 
         const credentials = await httpAuth.credentials(request);
@@ -904,6 +930,7 @@ function setupInternalRoutes(
     'getWorkflowLogById',
     async (c, request: express.Request, res: express.Response, next) => {
       const instanceId = c.request.params.instanceId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
       // will probably have to get the raw log at some point
       // const rawLog = c.request.query.instanceId as Boolean;
 
@@ -921,7 +948,10 @@ function setupInternalRoutes(
         if (!services.orchestratorService.hasLogProvider()) {
           throw new Error(`No log provider setup`);
         }
-        const instance = await routerApi.v2.getInstanceById(instanceId);
+        const instance = await routerApi.v2.getInstanceById(
+          instanceId,
+          sourceId,
+        );
         const workflowId = instance.processId;
 
         const decision = await authorize(
@@ -936,6 +966,7 @@ function setupInternalRoutes(
           workflowId,
           orchestratorWorkflowPermission,
           auditEvent,
+          instance.sourceId,
         );
 
         const credentials = await httpAuth.credentials(request);
@@ -977,6 +1008,7 @@ function setupInternalRoutes(
     'abortWorkflow',
     async (c, request, res, next) => {
       const instanceId = c.request.params.instanceId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
 
       const auditEvent = await auditor.createEvent({
         eventId: 'abort-workflow',
@@ -988,7 +1020,10 @@ function setupInternalRoutes(
       });
 
       try {
-        const instance = await routerApi.v2.getInstanceById(instanceId);
+        const instance = await routerApi.v2.getInstanceById(
+          instanceId,
+          sourceId,
+        );
         const workflowId = instance.processId;
 
         const decision = await authorize(
@@ -1003,9 +1038,14 @@ function setupInternalRoutes(
           workflowId,
           orchestratorWorkflowUsePermission,
           auditEvent,
+          instance.sourceId,
         );
 
-        const result = await routerApi.v2.abortWorkflow(workflowId, instanceId);
+        const result = await routerApi.v2.abortWorkflow(
+          workflowId,
+          instanceId,
+          instance.sourceId,
+        );
         auditEvent.success({ meta: { result } });
         res.status(200).json(result);
       } catch (error) {

@@ -65,9 +65,12 @@ describe('createGetInstanceAction', () => {
     mockPermissions.authorize.mockResolvedValue([
       { result: AuthorizeResult.DENY },
     ]);
-    (mockOrchestratorService.fetchInstance as jest.Mock).mockResolvedValue(
-      baseRawInstance,
-    );
+    (mockOrchestratorService.fetchInstance as jest.Mock).mockResolvedValue({
+      ...baseRawInstance,
+      sourceId: 'source-b',
+      sourceName: 'Data Index B',
+      oslVersion: 'v2',
+    });
 
     createGetInstanceAction({
       actionsRegistry: mockActionsRegistry,
@@ -80,18 +83,25 @@ describe('createGetInstanceAction', () => {
 
     const result = await mockActionsRegistry.invoke({
       id: 'test:get-instance',
-      input: { instanceId: 'instance-1' },
+      input: { instanceId: 'instance-1', sourceId: 'source-b' },
       credentials: mockCredentials.user('user:default/jdoe'),
     });
 
     expect(result.output).toMatchObject({
       instanceId: 'instance-1',
+      sourceId: 'source-b',
+      sourceName: 'Data Index B',
+      oslVersion: 'v2',
       workflowId: 'my-workflow',
       workflowName: 'My Workflow',
       status: 'COMPLETED',
       startTime: '2026-01-01T00:00:00.000Z',
       endTime: '2026-01-01T00:05:00.000Z',
       output: { result: { message: 'done' } },
+    });
+    expect(mockOrchestratorService.fetchInstance).toHaveBeenCalledWith({
+      instanceId: 'instance-1',
+      sourceId: 'source-b',
     });
   });
 

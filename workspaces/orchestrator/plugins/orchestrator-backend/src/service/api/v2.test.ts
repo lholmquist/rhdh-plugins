@@ -76,6 +76,7 @@ const createMockOrchestratorService = (): OrchestratorService => {
   mockOrchestratorService.fetchWorkflowSource = jest.fn();
   mockOrchestratorService.fetchWorkflowInfo = jest.fn();
   mockOrchestratorService.fetchInstances = jest.fn();
+  mockOrchestratorService.fetchInstancesResult = jest.fn();
   mockOrchestratorService.fetchInstance = jest.fn();
   mockOrchestratorService.executeWorkflow = jest.fn();
   mockOrchestratorService.executeWorkflowAsCloudEvent = jest.fn();
@@ -715,9 +716,9 @@ describe('getInstances', () => {
 
   it("Instance doesn't exist", async () => {
     // Arrange
-    (mockOrchestratorService.fetchInstances as jest.Mock).mockRejectedValue(
-      new Error('No instance'),
-    );
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockRejectedValue(new Error('No instance'));
     // Act
     const promise = v2.getInstances(pagination);
 
@@ -728,9 +729,13 @@ describe('getInstances', () => {
   it('1 item in process instance list', async () => {
     const processInstance = generateProcessInstance(1);
 
-    (mockOrchestratorService.fetchInstances as jest.Mock).mockResolvedValue([
-      processInstance,
-    ]);
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockResolvedValue({
+      instances: [processInstance],
+      totalCount: 1,
+      unavailableSourceIds: [],
+    });
 
     // Act
     const processInstanceV2: ProcessInstanceListResultDTO =
@@ -746,9 +751,13 @@ describe('getInstances', () => {
     const howmany = 10;
     const processInstances = generateProcessInstances(howmany);
 
-    (mockOrchestratorService.fetchInstances as jest.Mock).mockResolvedValue(
-      processInstances,
-    );
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockResolvedValue({
+      instances: processInstances,
+      totalCount: howmany,
+      unavailableSourceIds: [],
+    });
 
     // Act
     const processInstanceList: ProcessInstanceListResultDTO =
@@ -769,22 +778,24 @@ describe('getInstances', () => {
     const allItems = generateProcessInstances(10);
     const pagedRequest: Pagination = { limit: 2, offset: 0 };
 
-    (mockOrchestratorService.fetchInstances as jest.Mock).mockImplementation(
-      (args: { pagination?: Pagination }) =>
-        Promise.resolve(args.pagination ? pageItems : allItems),
-    );
+    (
+      mockOrchestratorService.fetchInstancesResult as jest.Mock
+    ).mockResolvedValue({
+      instances: pageItems,
+      totalCount: allItems.length,
+      unavailableSourceIds: [],
+    });
 
     const result = await v2.getInstances(pagedRequest);
 
-    expect(mockOrchestratorService.fetchInstances).toHaveBeenCalledTimes(2);
-    expect(mockOrchestratorService.fetchInstances).toHaveBeenNthCalledWith(1, {
+    expect(mockOrchestratorService.fetchInstancesResult).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockOrchestratorService.fetchInstancesResult).toHaveBeenCalledWith({
       pagination: pagedRequest,
       filter: undefined,
       workflowIds: undefined,
-    });
-    expect(mockOrchestratorService.fetchInstances).toHaveBeenNthCalledWith(2, {
-      filter: undefined,
-      workflowIds: undefined,
+      workflowReferences: undefined,
     });
     expect(result.items).toHaveLength(2);
     expect(result.totalCount).toBe(10);
@@ -821,10 +832,15 @@ describe('getInstanceById', () => {
     // Act
     const processInstanceV2: ProcessInstanceDTO = await v2.getInstanceById(
       processInstance.id,
+      'source-b',
     );
 
     // Assert
     expect(mockOrchestratorService.fetchInstance).toHaveBeenCalledTimes(1);
+    expect(mockOrchestratorService.fetchInstance).toHaveBeenCalledWith({
+      instanceId: processInstance.id,
+      sourceId: 'source-b',
+    });
     expect(processInstanceV2).toBeDefined();
     expect(processInstanceV2).toBeDefined();
   });
@@ -874,11 +890,19 @@ describe('abortWorkflow', () => {
     const expectedResult = `Workflow instance ${workflowId} successfully aborted`;
 
     // Act
-    const actualResult: string = await v2.abortWorkflow('dummy', workflowId);
+    const actualResult: string = await v2.abortWorkflow(
+      'dummy',
+      workflowId,
+      'source-b',
+    );
 
     // Assert
     expect(actualResult).toBeDefined();
     expect(actualResult).toEqual(expectedResult);
+    expect(mockOrchestratorService.fetchWorkflowInfo).toHaveBeenCalledWith({
+      definitionId: 'dummy',
+      sourceId: 'source-b',
+    });
   });
 
   it('throws error when abort workflows response has error attribute', async () => {
@@ -892,6 +916,34 @@ describe('abortWorkflow', () => {
 
     // Assert
     await expect(promise).rejects.toThrow('Simulated abort workflow error');
+  });
+});
+
+describe('retriggerInstance', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('uses the selected Data Index source when resolving the workflow', async () => {
+    (mockOrchestratorService.fetchWorkflowInfo as jest.Mock).mockResolvedValue(
+      generateTestWorkflowInfo(),
+    );
+    mockOrchestratorService.retriggerWorkflow = jest
+      .fn()
+      .mockResolvedValue({ id: 'instance-id' });
+
+    await v2.retriggerInstance(
+      'workflow-id',
+      'instance-id',
+      {},
+      undefined,
+      'source-b',
+    );
+
+    expect(mockOrchestratorService.fetchWorkflowInfo).toHaveBeenCalledWith({
+      definitionId: 'workflow-id',
+      sourceId: 'source-b',
+    });
   });
 });
 

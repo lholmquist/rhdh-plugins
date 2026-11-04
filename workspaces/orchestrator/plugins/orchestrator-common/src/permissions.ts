@@ -31,9 +31,15 @@ export const orchestratorWorkflowPermission = createPermission({
  * These permissions could only be created via CSV policy files or REST API, not through the RBAC UI.
  * Will be removed in the next release.
  */
-export const orchestratorWorkflowSpecificPermission = (workflowId: string) =>
+export const orchestratorWorkflowSpecificPermission = (
+  workflowId: string,
+  sourceId?: string,
+) =>
   createPermission({
-    name: `orchestrator.workflow.${workflowId}`,
+    name:
+      sourceId && sourceId !== 'default'
+        ? `orchestrator.workflow.${sourceId}.${workflowId}`
+        : `orchestrator.workflow.${workflowId}`,
     attributes: {
       action: 'read',
     },
@@ -52,9 +58,15 @@ export const orchestratorWorkflowUsePermission = createPermission({
  * These permissions could only be created via CSV policy files or REST API, not through the RBAC UI.
  * Will be removed in the next release.
  */
-export const orchestratorWorkflowUseSpecificPermission = (workflowId: string) =>
+export const orchestratorWorkflowUseSpecificPermission = (
+  workflowId: string,
+  sourceId?: string,
+) =>
   createPermission({
-    name: `orchestrator.workflow.use.${workflowId}`,
+    name:
+      sourceId && sourceId !== 'default'
+        ? `orchestrator.workflow.use.${sourceId}.${workflowId}`
+        : `orchestrator.workflow.use.${workflowId}`,
     attributes: {
       action: 'update',
     },

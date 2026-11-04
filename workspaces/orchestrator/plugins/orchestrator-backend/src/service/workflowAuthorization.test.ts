@@ -51,6 +51,7 @@ import {
   authorizeWorkflowAccess,
   buildInstanceOwnershipFilter,
   filterAuthorizedWorkflowIds,
+  filterAuthorizedWorkflowReferences,
   filterAuthorizedWorkflows,
   isUserAuthorizedForInstanceAdminViewPermission,
   isWorkflowAccessAllowed,
@@ -102,6 +103,26 @@ describe('matchesWorkflowId', () => {
     const filters = { key: 'workflowIds', values: ['workflow1', 'workflow2'] };
     expect(matchesWorkflowId({ workflowId: 'workflow1' }, filters)).toBe(true);
     expect(matchesWorkflowId({ workflowId: 'workflow3' }, filters)).toBe(false);
+  });
+
+  it('matches source-qualified workflow references without matching another source', () => {
+    const filters = {
+      key: 'workflowReferences',
+      values: [JSON.stringify(['source-b', 'workflow1'])],
+    };
+
+    expect(
+      matchesWorkflowId(
+        { sourceId: 'source-b', workflowId: 'workflow1' },
+        filters,
+      ),
+    ).toBe(true);
+    expect(
+      matchesWorkflowId(
+        { sourceId: 'source-a', workflowId: 'workflow1' },
+        filters,
+      ),
+    ).toBe(false);
   });
 
   it('evaluates allOf/anyOf/not compositions', () => {
@@ -210,6 +231,64 @@ describe('isWorkflowAccessAllowed / assertWorkflowAccess', () => {
 
     expect(allowed).toBe(true);
     expect(mockPermissions.authorize).not.toHaveBeenCalled();
+  });
+
+  it('checks the source when a conditional permission uses a workflow reference', async () => {
+    const mockPermissions = mockServices.permissions.mock();
+    const logger = mockServices.logger.mock();
+    mockPermissions.authorize.mockResolvedValue([
+      { result: AuthorizeResult.DENY },
+    ]);
+    const decision = {
+      result: AuthorizeResult.CONDITIONAL,
+      pluginId: 'orchestrator',
+      resourceType: ORCHESTRATOR_WORKFLOW_RESOURCE_TYPE,
+      conditions: {
+        anyOf: [
+          {
+            rule: 'IS_ALLOWED_WORKFLOW_ID',
+            resourceType: ORCHESTRATOR_WORKFLOW_RESOURCE_TYPE,
+            params: {
+              workflowReferences: [JSON.stringify(['source-b', 'workflow1'])],
+            },
+          },
+        ],
+      },
+    } as PolicyDecision;
+
+    const allowedOnSourceB = await isWorkflowAccessAllowed(
+      credentials,
+      decision,
+      'workflow1',
+      orchestratorWorkflowPermission,
+      conditionTransformer,
+      mockPermissions,
+      logger,
+      'source-b',
+    );
+    const allowedOnSourceA = await isWorkflowAccessAllowed(
+      credentials,
+      decision,
+      'workflow1',
+      orchestratorWorkflowPermission,
+      conditionTransformer,
+      mockPermissions,
+      logger,
+      'source-a',
+    );
+
+    expect(allowedOnSourceB).toBe(true);
+    expect(allowedOnSourceA).toBe(false);
+    expect(mockPermissions.authorize).toHaveBeenCalledWith(
+      [
+        {
+          permission: expect.objectContaining({
+            name: 'orchestrator.workflow.source-a.workflow1',
+          }),
+        },
+      ],
+      { credentials },
+    );
   });
 
   it('denies access when the conditional rule does not match and no legacy fallback exists', async () => {
@@ -526,6 +605,50 @@ describe('filterAuthorizedWorkflowIds', () => {
     expect(ids).toEqual([]);
     // @deprecated legacy fallback batch is skipped entirely for an empty list
     expect(mockPermissions.authorize).not.toHaveBeenCalled();
+  });
+});
+
+describe('filterAuthorizedWorkflowReferences', () => {
+  const references = [
+    { sourceId: 'default', definitionId: 'same-workflow' },
+    { sourceId: 'source-b', definitionId: 'same-workflow' },
+  ];
+
+  it('keeps source-qualified references distinct for legacy permissions', async () => {
+    const mockPermissions = mockServices.permissions.mock();
+    const logger = mockServices.logger.mock();
+    mockPermissions.authorizeConditional.mockResolvedValue([
+      { result: AuthorizeResult.DENY },
+    ]);
+    mockPermissions.authorize.mockResolvedValue([
+      { result: AuthorizeResult.DENY },
+      { result: AuthorizeResult.ALLOW },
+    ]);
+
+    const result = await filterAuthorizedWorkflowReferences(
+      credentials,
+      mockPermissions,
+      references,
+      conditionTransformer,
+      logger,
+    );
+
+    expect(result).toEqual([references[1]]);
+    expect(mockPermissions.authorize).toHaveBeenCalledWith(
+      [
+        {
+          permission: expect.objectContaining({
+            name: 'orchestrator.workflow.same-workflow',
+          }),
+        },
+        {
+          permission: expect.objectContaining({
+            name: 'orchestrator.workflow.source-b.same-workflow',
+          }),
+        },
+      ],
+      { credentials },
+    );
   });
 });
 

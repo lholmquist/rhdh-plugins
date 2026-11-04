@@ -60,10 +60,19 @@ export const createGetInstanceAction = ({
           instanceId: z
             .string()
             .describe('The workflow instance (process) ID to fetch'),
+          sourceId: z
+            .string()
+            .optional()
+            .describe(
+              'The Data Index source ID when the ID exists in multiple sources',
+            ),
         }),
       output: z =>
         z.object({
           instanceId: z.string().describe('The workflow instance ID'),
+          sourceId: z.string().optional(),
+          sourceName: z.string().optional(),
+          oslVersion: z.string().optional(),
           workflowId: z.string().describe('The workflow definition ID'),
           workflowName: z
             .string()
@@ -87,6 +96,7 @@ export const createGetInstanceAction = ({
     action: async ({ input, credentials }) => {
       const rawInstance = await orchestratorService.fetchInstance({
         instanceId: input.instanceId,
+        sourceId: input.sourceId,
       });
 
       if (!rawInstance) {
@@ -103,6 +113,7 @@ export const createGetInstanceAction = ({
         conditionTransformer,
         permissions,
         logger,
+        instance.sourceId,
       );
 
       await workflowAuth.assertInstanceOwnership(
@@ -116,6 +127,9 @@ export const createGetInstanceAction = ({
       return {
         output: {
           instanceId: instance.id,
+          sourceId: instance.sourceId,
+          sourceName: instance.sourceName,
+          oslVersion: instance.oslVersion,
           workflowId: instance.processId,
           workflowName: instance.processName,
           status: instance.state,

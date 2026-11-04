@@ -21,6 +21,9 @@ export interface WorkflowSuggestion {
 
 export type WorkflowRunDetail = {
   id: string;
+  sourceId?: string;
+  sourceName?: string;
+  oslVersion?: string;
   processName: string;
   workflowId: string;
   state?: string;

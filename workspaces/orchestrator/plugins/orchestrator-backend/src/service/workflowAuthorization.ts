@@ -41,7 +41,11 @@ import {
   WorkflowOverviewListResultDTO,
 } from '@red-hat-developer-hub/backstage-plugin-orchestrator-common';
 
-import { OrchestratorFilters, WorkflowIdParam } from './permission-rules';
+import {
+  OrchestratorFilters,
+  serializeWorkflowReference,
+  WorkflowIdParam,
+} from './permission-rules';
 
 /**
  * Credentials-based, shared authorization helpers used by both the HTTP
@@ -76,6 +80,18 @@ export const matchesWorkflowId = (
 
   if ('not' in filters) {
     return !matchesWorkflowId(workflow, filters.not);
+  }
+
+  if (filters.key === 'workflowReferences') {
+    return filters.values.some(
+      value =>
+        typeof value === 'string' &&
+        value ===
+          serializeWorkflowReference(
+            workflow.sourceId ?? 'default',
+            workflow.workflowId,
+          ),
+    );
   }
 
   return filters.values.includes(workflow.workflowId);
@@ -226,6 +242,81 @@ export const filterAuthorizedWorkflowIds = async (
 };
 
 /**
+ * Filters source-qualified workflow references without collapsing workflows
+ * that share a definition ID across Data Index services.
+ */
+export const filterAuthorizedWorkflowReferences = async (
+  credentials: BackstageCredentials,
+  permissionsSvc: PermissionsService,
+  workflowReferences: Array<{ sourceId: string; definitionId: string }>,
+  conditionTransformer: ConditionTransformer<OrchestratorFilters>,
+  logger: LoggerService,
+): Promise<Array<{ sourceId: string; definitionId: string }>> => {
+  const [genericDecision] = await permissionsSvc.authorizeConditional(
+    [{ permission: orchestratorWorkflowPermission }],
+    { credentials },
+  );
+
+  if (genericDecision.result === AuthorizeResult.ALLOW) {
+    return workflowReferences;
+  }
+
+  let conditionallyAllowed: Array<{
+    sourceId: string;
+    definitionId: string;
+  }> = [];
+  let remainingReferences = workflowReferences;
+
+  if (genericDecision.result === AuthorizeResult.CONDITIONAL) {
+    const filters = conditionTransformer(genericDecision.conditions);
+    conditionallyAllowed = workflowReferences.filter(reference =>
+      matchesWorkflowId(
+        {
+          sourceId: reference.sourceId,
+          workflowId: reference.definitionId,
+        },
+        filters,
+      ),
+    );
+    remainingReferences = workflowReferences.filter(
+      reference => !conditionallyAllowed.includes(reference),
+    );
+  }
+
+  if (remainingReferences.length === 0) {
+    return conditionallyAllowed;
+  }
+
+  // @deprecated Remove this legacy fallback block in next release
+  const permissions = remainingReferences.map(reference => ({
+    permission: orchestratorWorkflowSpecificPermission(
+      reference.definitionId,
+      reference.sourceId,
+    ),
+  }));
+  const decisions = await permissionsSvc.authorize(permissions, {
+    credentials,
+  });
+
+  const legacyAllowed: Array<{ sourceId: string; definitionId: string }> = [];
+  remainingReferences.forEach((reference, idx) => {
+    if (decisions[idx]?.result === AuthorizeResult.ALLOW) {
+      const permission = orchestratorWorkflowSpecificPermission(
+        reference.definitionId,
+        reference.sourceId,
+      );
+      logger.warn(
+        `Dynamic permission "${permission.name}" granted access. ` +
+          `This permission is deprecated. Migrate to conditional policies with IS_ALLOWED_WORKFLOW_ID rule.`,
+      );
+      legacyAllowed.push(reference);
+    }
+  });
+
+  return [...conditionallyAllowed, ...legacyAllowed];
+};
+
+/**
  * Filters a `WorkflowOverviewListResultDTO`'s `overviews` down to the
  * workflows the caller is authorized to see.
  */
@@ -240,18 +331,25 @@ export const filterAuthorizedWorkflows = async (
     return workflows;
   }
 
-  const authorizedWorkflowIds = await filterAuthorizedWorkflowIds(
+  const authorizedWorkflowReferences = await filterAuthorizedWorkflowReferences(
     credentials,
     permissionsSvc,
-    workflows.overviews.map(w => w.workflowId),
+    workflows.overviews.map(w => ({
+      sourceId: w.sourceId ?? 'default',
+      definitionId: w.workflowId,
+    })),
     conditionTransformer,
     logger,
   );
 
   return {
     ...workflows,
-    overviews: workflows.overviews.filter(w =>
-      authorizedWorkflowIds.includes(w.workflowId),
+    overviews: workflows.overviews.filter(overview =>
+      authorizedWorkflowReferences.some(
+        reference =>
+          reference.definitionId === overview.workflowId &&
+          reference.sourceId === (overview.sourceId ?? 'default'),
+      ),
     ),
   };
 };
@@ -270,6 +368,7 @@ export const isWorkflowAccessAllowed = async (
   conditionTransformer: ConditionTransformer<OrchestratorFilters>,
   permissionsSvc: PermissionsService,
   logger: LoggerService,
+  sourceId?: string,
 ): Promise<boolean> => {
   if (decision.result === AuthorizeResult.ALLOW) {
     return true;
@@ -277,7 +376,7 @@ export const isWorkflowAccessAllowed = async (
 
   if (decision.result === AuthorizeResult.CONDITIONAL) {
     const filters = conditionTransformer(decision.conditions);
-    if (matchesWorkflowId({ workflowId }, filters)) {
+    if (matchesWorkflowId({ workflowId, sourceId }, filters)) {
       return true;
     }
   }
@@ -285,8 +384,8 @@ export const isWorkflowAccessAllowed = async (
   // @deprecated Remove this legacy fallback block in next release
   const specificPermission =
     genericPermission === orchestratorWorkflowPermission
-      ? orchestratorWorkflowSpecificPermission(workflowId)
-      : orchestratorWorkflowUseSpecificPermission(workflowId);
+      ? orchestratorWorkflowSpecificPermission(workflowId, sourceId)
+      : orchestratorWorkflowUseSpecificPermission(workflowId, sourceId);
 
   return legacyAuthorize(
     credentials,
@@ -310,6 +409,7 @@ export const assertWorkflowAccess = async (
   conditionTransformer: ConditionTransformer<OrchestratorFilters>,
   permissionsSvc: PermissionsService,
   logger: LoggerService,
+  sourceId?: string,
 ): Promise<void> => {
   const allowed = await isWorkflowAccessAllowed(
     credentials,
@@ -319,6 +419,7 @@ export const assertWorkflowAccess = async (
     conditionTransformer,
     permissionsSvc,
     logger,
+    sourceId,
   );
 
   if (!allowed) {
@@ -343,6 +444,7 @@ export const authorizeWorkflowAccess = async (
   conditionTransformer: ConditionTransformer<OrchestratorFilters>,
   permissionsSvc: PermissionsService,
   logger: LoggerService,
+  sourceId?: string,
 ): Promise<void> => {
   const decision = await authorize(
     credentials,
@@ -357,6 +459,7 @@ export const authorizeWorkflowAccess = async (
     conditionTransformer,
     permissionsSvc,
     logger,
+    sourceId,
   );
 };
 

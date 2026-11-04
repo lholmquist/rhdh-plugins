@@ -119,6 +119,10 @@ export class V2 {
     return this.orchestratorService.getWorkflowIds();
   }
 
+  public getWorkflowReferences() {
+    return this.orchestratorService.getWorkflowReferences();
+  }
+
   public async getWorkflowOverviewById(
     workflowId: string,
   ): Promise<WorkflowOverviewDTO> {
@@ -137,9 +141,13 @@ export class V2 {
     return mapToWorkflowDTO(resultV1);
   }
 
-  public async getWorkflowSourceById(workflowId: string): Promise<string> {
+  public async getWorkflowSourceById(
+    workflowId: string,
+    sourceId?: string,
+  ): Promise<string> {
     const source = await this.orchestratorService.fetchWorkflowSource({
       definitionId: workflowId,
+      sourceId,
     });
 
     if (!source) {
@@ -153,24 +161,23 @@ export class V2 {
     pagination?: Pagination,
     filter?: Filter,
     workflowIds?: string[],
+    workflowReferences?: Array<{ sourceId: string; definitionId: string }>,
   ): Promise<ProcessInstanceListResultDTO> {
-    const instances = await this.orchestratorService.fetchInstances({
-      pagination,
-      filter,
-      workflowIds,
-    });
-
-    // Fetch the instances again but without the pagination filter to get the total count.
-    const totalCount = (
-      await this.orchestratorService.fetchInstances({
+    const fetchedInstances =
+      await this.orchestratorService.fetchInstancesResult({
+        pagination,
         filter,
         workflowIds,
-      })
-    ).length;
+        workflowReferences,
+      });
 
     const result: ProcessInstanceListResultDTO = {
-      totalCount,
-      items: instances.map(mapToProcessInstanceDTO),
+      totalCount: fetchedInstances.totalCount,
+      items: fetchedInstances.instances.map(mapToProcessInstanceDTO),
+      unavailableSourceIds:
+        fetchedInstances.unavailableSourceIds.length > 0
+          ? fetchedInstances.unavailableSourceIds
+          : undefined,
       paginationInfo: {
         pageSize: pagination?.limit,
         offset: pagination?.offset,
@@ -181,9 +188,11 @@ export class V2 {
 
   public async getInstanceById(
     instanceId: string,
+    sourceId?: string,
   ): Promise<ProcessInstanceDTO> {
     const instance = await this.orchestratorService.fetchInstance({
       instanceId,
+      sourceId,
     });
 
     if (!instance) {
@@ -390,9 +399,11 @@ export class V2 {
     instanceId: string,
     retriggerInstanceRequestDTO: RetriggerInstanceRequestDTO,
     backstageToken: string | undefined,
+    sourceId?: string,
   ): Promise<void> {
     const definition = await this.orchestratorService.fetchWorkflowInfo({
       definitionId: workflowId,
+      sourceId,
     });
     if (!definition) {
       throw new Error(`Couldn't fetch workflow definition for ${workflowId}`);
@@ -418,9 +429,11 @@ export class V2 {
   public async abortWorkflow(
     workflowId: string,
     instanceId: string,
+    sourceId?: string,
   ): Promise<string> {
     const definition = await this.orchestratorService.fetchWorkflowInfo({
       definitionId: workflowId,
+      sourceId,
     });
     if (!definition) {
       throw new Error(`Couldn't fetch workflow definition for ${workflowId}`);

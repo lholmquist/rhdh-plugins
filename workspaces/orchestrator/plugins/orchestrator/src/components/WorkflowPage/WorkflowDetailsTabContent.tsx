@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useSearchParams } from 'react-router-dom';
 import { useAsync } from 'react-use';
 
 import { InfoCard, ResponseErrorPanel } from '@backstage/core-components';
@@ -57,11 +58,13 @@ export const WorkflowDetailsTabContent = ({
     permission: orchestratorAdminViewPermission,
   });
   const { workflowId } = useRouteRefParams(workflowRouteRef);
+  const [searchParams] = useSearchParams();
+  const sourceId = searchParams.get('sourceId') ?? undefined;
   const orchestratorApi = useApi(orchestratorApiRef);
 
   const { loading, value, error } = useAsync(() => {
-    return orchestratorApi.getWorkflowSource(workflowId);
-  }, []);
+    return orchestratorApi.getWorkflowSource(workflowId, sourceId);
+  }, [orchestratorApi, workflowId, sourceId]);
 
   const { kind, name, namespace } = useRouteRefParams(entityWorkflowRouteRef);
   let entityRef: string | undefined = undefined;

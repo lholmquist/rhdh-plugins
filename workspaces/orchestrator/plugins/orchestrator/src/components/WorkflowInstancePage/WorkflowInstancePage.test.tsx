@@ -16,7 +16,7 @@
 
 import '@testing-library/jest-dom';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import {
   ProcessInstanceStatusDTO,
@@ -33,6 +33,8 @@ const mockInstance: ProcessInstanceDTO = {
   nodes: [],
 };
 let mockEntityContext = false;
+let mockSourceId: string | undefined;
+const mockGetInstance = jest.fn();
 
 jest.mock('@backstage/core-components', () => {
   const React = require('react');
@@ -63,7 +65,7 @@ jest.mock('@backstage/core-components', () => {
 
 jest.mock('@backstage/core-plugin-api', () => ({
   ...jest.requireActual('@backstage/core-plugin-api'),
-  useApi: () => ({}),
+  useApi: () => ({ getInstance: mockGetInstance }),
   useRouteRef:
     (routeRef: string) => (params: Record<string, string | undefined>) => {
       if (routeRef === 'workflowRouteRef') {
@@ -101,6 +103,9 @@ jest.mock('@backstage/plugin-permission-react', () => ({
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useNavigate: () => jest.fn(),
+  useSearchParams: () => [
+    new URLSearchParams(mockSourceId ? `sourceId=${mockSourceId}` : ''),
+  ],
 }));
 
 jest.mock('react-use', () => ({
@@ -119,15 +124,25 @@ jest.mock('../../hooks/useOrchestratorAuth', () => ({
   useOrchestratorAuth: () => ({ authenticate: jest.fn() }),
 }));
 
-jest.mock('../../hooks/usePolling', () => ({
-  __esModule: true,
-  default: () => ({
-    loading: false,
-    error: undefined,
-    value: mockInstance,
-    restart: jest.fn(),
-  }),
-}));
+jest.mock('../../hooks/usePolling', () => {
+  const React = require('react');
+  const usePollingMock = (fetcher: () => Promise<unknown>) => {
+    React.useEffect(() => {
+      void fetcher();
+    }, [fetcher]);
+    return {
+      loading: false,
+      error: undefined,
+      value: mockInstance,
+      restart: jest.fn(),
+    };
+  };
+
+  return {
+    __esModule: true,
+    default: usePollingMock,
+  };
+});
 
 jest.mock('../../hooks/useTranslation', () => ({
   useTranslation: () => ({
@@ -187,6 +202,8 @@ jest.mock('tss-react/mui', () => ({
 describe('WorkflowInstancePage', () => {
   beforeEach(() => {
     mockEntityContext = false;
+    mockSourceId = undefined;
+    mockGetInstance.mockReset().mockResolvedValue({ data: mockInstance });
   });
 
   it('links the run breadcrumb to its workflow details page', () => {
@@ -198,6 +215,16 @@ describe('WorkflowInstancePage', () => {
       '/orchestrator/workflows/greeting',
     );
     expect(screen.getByTestId('instance-content')).toHaveTextContent('run-1');
+  });
+
+  it('uses the sourceId query parameter when loading an instance', async () => {
+    mockSourceId = 'source-b';
+
+    render(<WorkflowInstancePage />);
+
+    await waitFor(() => {
+      expect(mockGetInstance).toHaveBeenCalledWith('run-1', 'source-b');
+    });
   });
 
   it('links the entity run breadcrumb to the catalog workflow details page', () => {

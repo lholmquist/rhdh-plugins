@@ -104,6 +104,7 @@ describe('createGetWorkflowParamsAction', () => {
     expect(mockApi.getWorkflowInputSchemaById).toHaveBeenCalledWith(
       workflowId,
       undefined,
+      undefined,
       reqConfigOption,
     );
     expect(ctx.output).toHaveBeenCalledWith('title', workflowId);

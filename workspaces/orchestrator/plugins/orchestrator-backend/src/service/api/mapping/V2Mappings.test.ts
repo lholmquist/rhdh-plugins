@@ -204,6 +204,23 @@ describe('scenarios to verify mapToProcessInstanceDTO', () => {
       processIntanceV1?.variables?.workflowdata,
     );
   });
+
+  it('maps the source metadata on a process instance', () => {
+    const processInstance: ProcessInstance = {
+      ...generateProcessInstance(1),
+      sourceId: 'source-b',
+      sourceName: 'Data Index B',
+      oslVersion: 'v2',
+    };
+
+    const result = mapToProcessInstanceDTO(processInstance);
+
+    expect(result).toMatchObject({
+      sourceId: 'source-b',
+      sourceName: 'Data Index B',
+      oslVersion: 'v2',
+    });
+  });
 });
 
 describe('scenarios to verify mapToWorkflowRunStatusDTO', () => {

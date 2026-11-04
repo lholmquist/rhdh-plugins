@@ -351,6 +351,17 @@ describe('WorkflowRunsTabContent', () => {
     expect(await screen.findByText('user:default/alice')).toBeInTheDocument();
   });
 
+  it('keeps the Data Index source on the instance details link', async () => {
+    mockApiItems = [{ ...apiRun, sourceId: 'source-b' }];
+
+    render(<WorkflowRunsTabContent />);
+
+    expect(await screen.findByRole('link', { name: run.id })).toHaveAttribute(
+      'href',
+      '/stub/run-1?sourceId=source-b',
+    );
+  });
+
   it('hides the Run by filter without instance admin view permission', async () => {
     render(<WorkflowRunsTabContent />);
     await screen.findByText(run.id);

@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useRef, useState, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAsync } from 'react-use';
 
 import {
@@ -203,6 +203,8 @@ export const WorkflowInstancePage = () => {
   const { classes } = useStyles();
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sourceId = searchParams.get('sourceId') ?? undefined;
   const orchestratorApi = useApi(orchestratorApiRef);
   const { authenticate } = useOrchestratorAuth();
   const executeWorkflowLink = useRouteRef(executeWorkflowRouteRef);
@@ -248,9 +250,9 @@ export const WorkflowInstancePage = () => {
     if (!instanceId) {
       return undefined;
     }
-    const res = await orchestratorApi.getInstance(instanceId);
+    const res = await orchestratorApi.getInstance(instanceId, sourceId);
     return res.data;
-  }, [instanceId, orchestratorApi]);
+  }, [instanceId, orchestratorApi, sourceId]);
 
   const { loading, error, value, restart } = usePolling<
     ProcessInstanceDTO | undefined
@@ -289,9 +291,10 @@ export const WorkflowInstancePage = () => {
       const res = await orchestratorApi.getWorkflowDataInputSchema(
         workflowId,
         instanceId,
+        value?.sourceId ?? sourceId,
       );
       return res.data?.inputSchema;
-    }, [orchestratorApi, workflowId]);
+    }, [orchestratorApi, workflowId, instanceId, value?.sourceId, sourceId]);
 
   const canAbort = isAbortableState(value?.state);
   const canRerun = isRerunnableState(value?.state);
@@ -305,7 +308,7 @@ export const WorkflowInstancePage = () => {
       setIsAborting(true);
 
       try {
-        await orchestratorApi.abortWorkflowInstance(value.id);
+        await orchestratorApi.abortWorkflowInstance(value.id, value.sourceId);
         restart();
       } catch (e) {
         const res = await fetchInstance();
@@ -361,6 +364,7 @@ export const WorkflowInstancePage = () => {
           value.processId,
           value.id,
           authTokens,
+          value.sourceId,
         );
         restart();
       } catch (retriggerInstanceError: any) {
@@ -414,14 +418,20 @@ export const WorkflowInstancePage = () => {
   const workflowIdForLink = routeWorkflowId ?? value?.processId;
   let workflowParentLink: string | undefined;
   if (workflowIdForLink && isEntityContext) {
-    workflowParentLink = entityWorkflowPageLink({
-      namespace,
-      kind,
-      name,
-      workflowId: workflowIdForLink,
-    });
+    workflowParentLink = buildUrl(
+      entityWorkflowPageLink({
+        namespace,
+        kind,
+        name,
+        workflowId: workflowIdForLink,
+      }),
+      { sourceId: value?.sourceId ?? sourceId },
+    );
   } else if (workflowIdForLink) {
-    workflowParentLink = workflowPageLink({ workflowId: workflowIdForLink });
+    workflowParentLink = buildUrl(
+      workflowPageLink({ workflowId: workflowIdForLink }),
+      { sourceId: value?.sourceId ?? sourceId },
+    );
   }
 
   // Check if this is a permission/access denied error

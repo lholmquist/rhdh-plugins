@@ -245,6 +245,7 @@ describe('OrchestratorClient', () => {
       expect(abortWorkflowSpy).toHaveBeenCalledTimes(1);
       expect(abortWorkflowSpy).toHaveBeenCalledWith(
         instanceId,
+        undefined,
         getDefaultTestRequestConfig(),
       );
     });
@@ -288,14 +289,19 @@ describe('OrchestratorClient', () => {
       );
 
       // When
-      const result = await orchestratorClient.getWorkflowSource(workflowId);
+      const result = await orchestratorClient.getWorkflowSource(
+        workflowId,
+        'source-b',
+      );
 
       // Then
       expect(result).toBeDefined();
       expect(result.data).toEqual(mockWorkflowSource);
       expect(axios.request).toHaveBeenCalledTimes(1);
       expect(axios.request).toHaveBeenCalledWith({
-        ...getAxiosTestRequest(`/v2/workflows/${workflowId}/source`),
+        ...getAxiosTestRequest(
+          `/v2/workflows/${workflowId}/source?sourceId=source-b`,
+        ),
         method: 'GET',
         headers: {
           ...defaultAuthHeaders,
@@ -305,6 +311,7 @@ describe('OrchestratorClient', () => {
       expect(getSourceSpy).toHaveBeenCalledTimes(1);
       expect(getSourceSpy).toHaveBeenCalledWith(
         workflowId,
+        'source-b',
         responseConfigOptions,
       );
     });
@@ -505,6 +512,7 @@ describe('OrchestratorClient', () => {
       expect(getInstanceSpy).toHaveBeenCalledTimes(1);
       expect(getInstanceSpy).toHaveBeenCalledWith(
         instanceId,
+        undefined,
         getDefaultTestRequestConfig(),
       );
     });
@@ -607,6 +615,7 @@ describe('OrchestratorClient', () => {
         workflowId,
         instanceId,
         authTokens,
+        'source-b',
       );
 
       expect(result.data).toEqual({});
@@ -614,6 +623,7 @@ describe('OrchestratorClient', () => {
         workflowId,
         instanceId,
         { authTokens },
+        'source-b',
         getDefaultTestRequestConfig(),
       );
     });
@@ -637,6 +647,7 @@ describe('OrchestratorClient', () => {
         'wf',
         'inst',
         {},
+        undefined,
         getDefaultTestRequestConfig(),
       );
     });
@@ -729,6 +740,7 @@ describe('OrchestratorClient', () => {
       expect(spy).toHaveBeenCalledWith(
         'wf-1',
         'inst-1',
+        undefined,
         getDefaultTestRequestConfig(),
       );
     });
@@ -779,6 +791,27 @@ describe('OrchestratorClient', () => {
       await expect(
         orchestratorClient.getInstanceLogs('inst-1'),
       ).rejects.toThrow('log failure');
+    });
+
+    it('includes the Data Index source in the logs request when provided', async () => {
+      const mockResponse: AxiosResponse = {
+        data: { logs: [] },
+        status: 200,
+        statusText: 'OK',
+        headers: {} as RawAxiosResponseHeaders,
+        config: {} as InternalAxiosRequestConfig,
+      };
+      axios.get = jest.fn().mockResolvedValueOnce(mockResponse);
+
+      await orchestratorClient.getInstanceLogs('inst-1', 'source-b');
+
+      expect(axios.get).toHaveBeenCalledWith(
+        `${baseUrl}/v2/workflows/instances/inst-1/logs`,
+        {
+          ...getDefaultTestRequestConfig(),
+          params: { sourceId: 'source-b' },
+        },
+      );
     });
   });
 

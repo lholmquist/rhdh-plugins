@@ -208,11 +208,23 @@ jest.mock('./api/v2', () => ({
     getWorkflowIds: jest
       .fn()
       .mockReturnValue(['workflow1', 'workflow2', 'workflow3']),
+    getWorkflowReferences: jest.fn().mockReturnValue([
+      { sourceId: 'default', definitionId: 'workflow1' },
+      { sourceId: 'default', definitionId: 'workflow2' },
+      { sourceId: 'default', definitionId: 'workflow3' },
+    ]),
     getWorkflowSourceById: jest
       .fn()
-      .mockResolvedValue('workflow source content'),
+      .mockImplementation((_workflowId, sourceId) =>
+        Promise.resolve(
+          sourceId ? `${sourceId} workflow source` : 'workflow source content',
+        ),
+      ),
     executeWorkflow: jest.fn().mockResolvedValue({ id: 'new-instance-id' }),
-    retriggerInstance: jest.fn().mockResolvedValue({}),
+    retriggerInstance: jest.fn(
+      (_workflowId, _instanceId, _request, _token, sourceId) =>
+        Promise.resolve({ sourceId }),
+    ),
     getWorkflowOverviewById: jest.fn().mockResolvedValue({
       workflowId: 'workflow1',
       format: 'yaml',
@@ -229,52 +241,63 @@ jest.mock('./api/v2', () => ({
     pingWorkflowService: jest.fn().mockResolvedValue(true),
     getInstances: jest
       .fn()
-      .mockImplementation((_pagination, _filters, authorizedWorkflowIds) => {
-        // Return instances filtered by authorized workflow IDs
-        const allInstances = [
-          {
-            id: 'instance1',
-            processId: 'workflow1',
-            processName: 'Workflow 1',
-            initiatorEntity: 'user:default/test-user',
-            nodes: [],
-            state: 'ACTIVE',
-            start: '2024-01-01T00:00:00.000Z',
-          },
-          {
-            id: 'instance2',
-            processId: 'workflow2',
-            processName: 'Workflow 2',
-            initiatorEntity: 'user:default/test-user',
-            nodes: [],
-            state: 'ACTIVE',
-            start: '2024-01-01T00:00:00.000Z',
-          },
-          {
-            id: 'instance3',
-            processId: 'workflow3',
-            processName: 'Workflow 3',
-            initiatorEntity: 'user:default/test-user',
-            nodes: [],
-            state: 'ACTIVE',
-            start: '2024-01-01T00:00:00.000Z',
-          },
-        ];
+      .mockImplementation(
+        (
+          _pagination,
+          _filters,
+          authorizedWorkflowIds,
+          authorizedReferences,
+        ) => {
+          // Return instances filtered by authorized workflow IDs
+          const allInstances = [
+            {
+              id: 'instance1',
+              processId: 'workflow1',
+              processName: 'Workflow 1',
+              initiatorEntity: 'user:default/test-user',
+              nodes: [],
+              state: 'ACTIVE',
+              start: '2024-01-01T00:00:00.000Z',
+            },
+            {
+              id: 'instance2',
+              processId: 'workflow2',
+              processName: 'Workflow 2',
+              initiatorEntity: 'user:default/test-user',
+              nodes: [],
+              state: 'ACTIVE',
+              start: '2024-01-01T00:00:00.000Z',
+            },
+            {
+              id: 'instance3',
+              processId: 'workflow3',
+              processName: 'Workflow 3',
+              initiatorEntity: 'user:default/test-user',
+              nodes: [],
+              state: 'ACTIVE',
+              start: '2024-01-01T00:00:00.000Z',
+            },
+          ];
 
-        const filteredInstances = authorizedWorkflowIds
-          ? allInstances.filter(i =>
-              authorizedWorkflowIds.includes(i.processId),
-            )
-          : [];
+          const authorizedIds = authorizedReferences
+            ? authorizedReferences.map(
+                (reference: { definitionId: string }) => reference.definitionId,
+              )
+            : authorizedWorkflowIds;
+          const filteredInstances = authorizedIds
+            ? allInstances.filter(i => authorizedIds.includes(i.processId))
+            : [];
 
-        return Promise.resolve({
-          items: filteredInstances,
-          paginationInfo: {},
-        });
-      }),
-    getInstanceById: jest.fn(instanceId => {
+          return Promise.resolve({
+            items: filteredInstances,
+            paginationInfo: {},
+          });
+        },
+      ),
+    getInstanceById: jest.fn((instanceId, sourceId) => {
       return Promise.resolve({
         id: instanceId,
+        sourceId,
         processId: 'workflow1',
         processName: 'Workflow 1',
         nodes: [],
@@ -287,11 +310,20 @@ jest.mock('./api/v2', () => ({
         initiatorEntity: 'user:default/test-user',
       });
     }),
-    getInstanceLogsByInstance: jest.fn().mockResolvedValue({
-      instanceId: 'instance1',
-      logs: [],
-    }),
-    abortWorkflow: jest.fn().mockResolvedValue('aborted successfully'),
+    getInstanceLogsByInstance: jest.fn(instance =>
+      Promise.resolve({
+        instanceId: instance.id,
+        sourceId: instance.sourceId,
+        logs: [],
+      }),
+    ),
+    abortWorkflow: jest.fn((_workflowId, _instanceId, sourceId) =>
+      Promise.resolve(
+        sourceId
+          ? `aborted successfully from ${sourceId}`
+          : 'aborted successfully',
+      ),
+    ),
   })),
 }));
 
@@ -636,6 +668,19 @@ describe('Router Authorization Tests', () => {
       expect(mockPermissions.authorizeConditional).toHaveBeenCalledTimes(1);
     });
 
+    it('passes sourceId to workflow source lookups', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+
+      const response = await request(app).get(
+        '/v2/workflows/workflow1/source?sourceId=source-b',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.text).toBe('source-b workflow source');
+    });
+
     it('should ALLOW when user has conditional permission matching the workflow', async () => {
       mockPermissions.authorizeConditional.mockResolvedValue([
         rbacConditionalRead(['workflow1']),
@@ -722,6 +767,19 @@ describe('Router Authorization Tests', () => {
 
       expect(response.status).toBe(200);
       expect(mockPermissions.authorizeConditional).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes sourceId through to the retrigger lookup', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+
+      const response = await request(app)
+        .post('/v2/workflows/workflow1/instance1/retrigger?sourceId=source-b')
+        .send({});
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ sourceId: 'source-b' });
     });
 
     it('should ALLOW when user has conditional permission matching the workflow', async () => {
@@ -1034,6 +1092,22 @@ describe('Router Authorization Tests', () => {
       expect(mockPermissions.authorizeConditional).toHaveBeenCalledTimes(1);
     });
 
+    it('passes sourceId to instance lookups', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      mockPermissions.authorize.mockResolvedValueOnce([
+        { result: AuthorizeResult.DENY },
+      ]);
+
+      const response = await request(app).get(
+        '/v2/workflows/instances/instance1?sourceId=source-b',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('sourceId', 'source-b');
+    });
+
     it('should ALLOW when user has instanceAdminView permission', async () => {
       mockPermissions.authorizeConditional.mockResolvedValueOnce([
         { result: AuthorizeResult.ALLOW },
@@ -1107,6 +1181,22 @@ describe('Router Authorization Tests', () => {
       expect(mockPermissions.authorizeConditional).toHaveBeenCalledTimes(1);
     });
 
+    it('passes sourceId through the logs lookup', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      mockPermissions.authorize.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+
+      const response = await request(app).get(
+        '/v2/workflows/instances/instance1/logs?sourceId=source-b',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('sourceId', 'source-b');
+    });
+
     it('should ALLOW when user has workflow permission and is the initiator', async () => {
       mockPermissions.authorizeConditional.mockResolvedValueOnce([
         { result: AuthorizeResult.ALLOW },
@@ -1173,6 +1263,19 @@ describe('Router Authorization Tests', () => {
 
       expect(response.status).toBe(200);
       expect(mockPermissions.authorizeConditional).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes sourceId through the abort lookup', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValueOnce([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+
+      const response = await request(app).delete(
+        '/v2/workflows/instances/instance1/abort?sourceId=source-b',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toBe('aborted successfully from source-b');
     });
 
     it('should ALLOW when user has conditional permission matching the workflow', async () => {

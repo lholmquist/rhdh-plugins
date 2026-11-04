@@ -36,6 +36,7 @@ export interface WorkflowLogsDialogProps {
   open: boolean;
   onClose: () => void;
   instanceId: string;
+  sourceId?: string;
   processName?: string;
 }
 
@@ -43,6 +44,7 @@ export const WorkflowLogsDialog = ({
   open,
   onClose,
   instanceId,
+  sourceId,
   processName,
 }: WorkflowLogsDialogProps) => {
   const { t } = useTranslation();
@@ -59,14 +61,17 @@ export const WorkflowLogsDialog = ({
     setLoading(true);
     setError(null);
     try {
-      const response = await orchestratorApi.getInstanceLogs(instanceId);
+      const response = await orchestratorApi.getInstanceLogs(
+        instanceId,
+        sourceId,
+      );
       setLogs(response.data.logs || []);
     } catch (err) {
       setError(err as Error);
     } finally {
       setLoading(false);
     }
-  }, [open, instanceId, orchestratorApi]);
+  }, [open, instanceId, sourceId, orchestratorApi]);
 
   useEffect(() => {
     fetchLogs();

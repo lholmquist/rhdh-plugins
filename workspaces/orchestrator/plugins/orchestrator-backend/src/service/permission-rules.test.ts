@@ -46,6 +46,34 @@ describe('permission-rules', () => {
       expect(result).toBe(false);
     });
 
+    it('matches source-qualified workflow references', () => {
+      const params: WorkflowIdRuleParams = {
+        workflowReferences: [JSON.stringify(['source-b', 'workflow1'])],
+      };
+
+      expect(
+        isWorkflowId.apply(
+          { sourceId: 'source-b', workflowId: 'workflow1' },
+          params,
+        ),
+      ).toBe(true);
+      expect(
+        isWorkflowId.apply(
+          { sourceId: 'source-a', workflowId: 'workflow1' },
+          params,
+        ),
+      ).toBe(false);
+
+      expect(
+        isWorkflowId.apply(
+          { workflowId: 'workflow1' },
+          {
+            workflowReferences: [JSON.stringify(['default', 'workflow1'])],
+          },
+        ),
+      ).toBe(true);
+    });
+
     it('should have correct metadata', () => {
       expect(isWorkflowId.name).toBe('IS_ALLOWED_WORKFLOW_ID');
       expect(isWorkflowId.description).toBe(

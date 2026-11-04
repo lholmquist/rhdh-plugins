@@ -117,6 +117,9 @@ export function mapToProcessInstanceDTO(
 
   return {
     id: processInstance.id,
+    sourceId: processInstance.sourceId,
+    sourceName: processInstance.sourceName,
+    oslVersion: processInstance.oslVersion,
     version: processInstance.version,
     processId: processInstance.processId,
     processName: processInstance.processName,

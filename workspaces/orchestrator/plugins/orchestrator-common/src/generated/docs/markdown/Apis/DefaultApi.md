@@ -22,7 +22,7 @@ All URIs are relative to *http://localhost*
 
 <a name="abortWorkflow"></a>
 # **abortWorkflow**
-> String abortWorkflow(instanceId)
+> String abortWorkflow(instanceId, sourceId)
 
 Abort a workflow instance
 
@@ -33,6 +33,7 @@ Abort a workflow instance
 |Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **instanceId** | **String**| The identifier of the workflow instance to abort. | [default to null] |
+| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
 
 ### Return type
 
@@ -77,7 +78,7 @@ No authorization required
 
 <a name="getInstanceById"></a>
 # **getInstanceById**
-> ProcessInstanceDTO getInstanceById(instanceId)
+> ProcessInstanceDTO getInstanceById(instanceId, sourceId)
 
 Get Workflow Instance by ID
 
@@ -88,6 +89,7 @@ Get Workflow Instance by ID
 |Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **instanceId** | **String**| ID of the workflow instance | [default to null] |
+| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
 
 ### Return type
 
@@ -131,7 +133,7 @@ No authorization required
 
 <a name="getWorkflowInputSchemaById"></a>
 # **getWorkflowInputSchemaById**
-> InputSchemaResponseDTO getWorkflowInputSchemaById(workflowId, instanceId)
+> InputSchemaResponseDTO getWorkflowInputSchemaById(workflowId, instanceId, sourceId)
 
 
 
@@ -143,6 +145,7 @@ No authorization required
 |------------- | ------------- | ------------- | -------------|
 | **workflowId** | **String**| ID of the workflow to fetch | [default to null] |
 | **instanceId** | **String**| ID of instance | [optional] [default to null] |
+| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
 
 ### Return type
 
@@ -187,7 +190,7 @@ No authorization required
 
 <a name="getWorkflowLogById"></a>
 # **getWorkflowLogById**
-> WorkflowLogsResponse getWorkflowLogById(instanceId, rawlog)
+> WorkflowLogsResponse getWorkflowLogById(instanceId, sourceId, rawlog)
 
 
 
@@ -198,6 +201,7 @@ No authorization required
 |Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **instanceId** | **String**| ID of the workflow instance | [default to null] |
+| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
 | **rawlog** | **Boolean**| whether to return the raw log or not | [optional] [default to false] |
 
 ### Return type
@@ -242,7 +246,7 @@ No authorization required
 
 <a name="getWorkflowSourceById"></a>
 # **getWorkflowSourceById**
-> String getWorkflowSourceById(workflowId)
+> String getWorkflowSourceById(workflowId, sourceId)
 
 
 
@@ -253,6 +257,7 @@ No authorization required
 |Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **workflowId** | **String**| ID of the workflow to fetch | [default to null] |
+| **sourceId** | **String**| Data Index source ID for the workflow, when known | [optional] [default to null] |
 
 ### Return type
 
@@ -374,7 +379,7 @@ No authorization required
 
 <a name="retriggerInstance"></a>
 # **retriggerInstance**
-> Object retriggerInstance(workflowId, instanceId, RetriggerInstanceRequestDTO)
+> Object retriggerInstance(workflowId, instanceId, RetriggerInstanceRequestDTO, sourceId)
 
 Retrigger an instance
 
@@ -387,6 +392,7 @@ Retrigger an instance
 | **workflowId** | **String**| ID of the workflow | [default to null] |
 | **instanceId** | **String**| ID of the instance to retrigger | [default to null] |
 | **RetriggerInstanceRequestDTO** | [**RetriggerInstanceRequestDTO**](../Models/RetriggerInstanceRequestDTO.md)|  | |
+| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
 
 ### Return type
 

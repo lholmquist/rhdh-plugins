@@ -1073,6 +1073,18 @@ ul.nav-tabs {
     "id" : {
       "type" : "string"
     },
+    "sourceId" : {
+      "type" : "string",
+      "description" : "Stable identifier of the Data Index service that returned this instance"
+    },
+    "sourceName" : {
+      "type" : "string",
+      "description" : "Display name of the Data Index service that returned this instance"
+    },
+    "oslVersion" : {
+      "type" : "string",
+      "description" : "Configured OSL version for the Data Index service, when known"
+    },
     "version" : {
       "type" : "string",
       "description" : "Process definition version"
@@ -1153,6 +1165,13 @@ ul.nav-tabs {
     "totalCount" : {
       "type" : "integer",
       "description" : "Total number of process instances matching the filter"
+    },
+    "unavailableSourceIds" : {
+      "type" : "array",
+      "description" : "Data Index source IDs that could not be queried for this result",
+      "items" : {
+        "type" : "string"
+      }
     },
     "items" : {
       "type" : "array",
@@ -1581,7 +1600,7 @@ ul.nav-tabs {
                           <div class="tab-pane active" id="examples-Default-abortWorkflow-0-curl">
                             <pre class="prettyprint"><code class="language-bsh">curl -X DELETE \
  -H "Accept: text/plain,application/json" \
- "http://localhost/v2/workflows/instances/{instanceId}/abort"
+ "http://localhost/v2/workflows/instances/{instanceId}/abort?sourceId=sourceId_example"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Default-abortWorkflow-0-java">
@@ -1599,9 +1618,10 @@ public class DefaultApiExample {
         // Create an instance of the API class
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | The identifier of the workflow instance to abort.
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            'String' result = apiInstance.abortWorkflow(instanceId);
+            'String' result = apiInstance.abortWorkflow(instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#abortWorkflow");
@@ -1618,9 +1638,10 @@ public class DefaultApiExample {
 final api_instance = DefaultApi();
 
 final String instanceId = new String(); // String | The identifier of the workflow instance to abort.
+final String sourceId = new String(); // String | Data Index source ID for the instance, when known
 
 try {
-    final result = await api_instance.abortWorkflow(instanceId);
+    final result = await api_instance.abortWorkflow(instanceId, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->abortWorkflow: $e\n');
@@ -1636,9 +1657,10 @@ public class DefaultApiExample {
     public static void main(String[] args) {
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | The identifier of the workflow instance to abort.
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            'String' result = apiInstance.abortWorkflow(instanceId);
+            'String' result = apiInstance.abortWorkflow(instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#abortWorkflow");
@@ -1657,9 +1679,11 @@ public class DefaultApiExample {
 // Create an instance of the API class
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *instanceId = instanceId_example; // The identifier of the workflow instance to abort. (default to null)
+String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
 
 // Abort a workflow instance
 [apiInstance abortWorkflowWith:instanceId
+    sourceId:sourceId
               completionHandler: ^('String' output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -1677,6 +1701,9 @@ String *instanceId = instanceId_example; // The identifier of the workflow insta
 // Create an instance of the API class
 var api = new OrchestratorPlugin.DefaultApi()
 var instanceId = instanceId_example; // {String} The identifier of the workflow instance to abort.
+var opts = {
+  'sourceId': sourceId_example // {String} Data Index source ID for the instance, when known
+};
 
 var callback = function(error, data, response) {
   if (error) {
@@ -1685,7 +1712,7 @@ var callback = function(error, data, response) {
     console.log('API called successfully. Returned data: ' + data);
   }
 };
-api.abortWorkflow(instanceId, callback);
+api.abortWorkflow(instanceId, opts, callback);
 </code></pre>
                             </div>
 
@@ -1709,10 +1736,11 @@ namespace Example
             // Create an instance of the API class
             var apiInstance = new DefaultApi();
             var instanceId = instanceId_example;  // String | The identifier of the workflow instance to abort. (default to null)
+            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
 
             try {
                 // Abort a workflow instance
-                'String' result = apiInstance.abortWorkflow(instanceId);
+                'String' result = apiInstance.abortWorkflow(instanceId, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.abortWorkflow: " + e.Message );
@@ -1730,9 +1758,10 @@ require_once(__DIR__ . '/vendor/autoload.php');
 // Create an instance of the API class
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $instanceId = instanceId_example; // String | The identifier of the workflow instance to abort.
+$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
 try {
-    $result = $api_instance->abortWorkflow($instanceId);
+    $result = $api_instance->abortWorkflow($instanceId, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->abortWorkflow: ', $e->getMessage(), PHP_EOL;
@@ -1748,9 +1777,10 @@ use WWW::OPenAPIClient::DefaultApi;
 # Create an instance of the API class
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $instanceId = instanceId_example; # String | The identifier of the workflow instance to abort.
+my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
 
 eval {
-    my $result = $api_instance->abortWorkflow(instanceId => $instanceId);
+    my $result = $api_instance->abortWorkflow(instanceId => $instanceId, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -1768,10 +1798,11 @@ from pprint import pprint
 # Create an instance of the API class
 api_instance = openapi_client.DefaultApi()
 instanceId = instanceId_example # String | The identifier of the workflow instance to abort. (default to null)
+sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
 
 try:
     # Abort a workflow instance
-    api_response = api_instance.abort_workflow(instanceId)
+    api_response = api_instance.abort_workflow(instanceId, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->abortWorkflow: %s\n" % e)</code></pre>
@@ -1782,9 +1813,10 @@ except ApiException as e:
 
 pub fn main() {
     let instanceId = instanceId_example; // String
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.abortWorkflow(instanceId, &context).wait();
+    let result = client.abortWorkflow(instanceId, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -1833,6 +1865,33 @@ The identifier of the workflow instance to abort.
 
 
 
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_abortWorkflow_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the instance, when known
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
 
                           <h2>Responses</h2>
                             <h3 id="examples-Default-abortWorkflow-title-200"></h3>
@@ -2484,7 +2543,7 @@ $(document).ready(function() {
                           <div class="tab-pane active" id="examples-Default-getInstanceById-0-curl">
                             <pre class="prettyprint"><code class="language-bsh">curl -X GET \
  -H "Accept: application/json" \
- "http://localhost/v2/workflows/instances/{instanceId}"
+ "http://localhost/v2/workflows/instances/{instanceId}?sourceId=sourceId_example"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Default-getInstanceById-0-java">
@@ -2502,9 +2561,10 @@ public class DefaultApiExample {
         // Create an instance of the API class
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId);
+            ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getInstanceById");
@@ -2521,9 +2581,10 @@ public class DefaultApiExample {
 final api_instance = DefaultApi();
 
 final String instanceId = new String(); // String | ID of the workflow instance
+final String sourceId = new String(); // String | Data Index source ID for the instance, when known
 
 try {
-    final result = await api_instance.getInstanceById(instanceId);
+    final result = await api_instance.getInstanceById(instanceId, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->getInstanceById: $e\n');
@@ -2539,9 +2600,10 @@ public class DefaultApiExample {
     public static void main(String[] args) {
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId);
+            ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getInstanceById");
@@ -2560,9 +2622,11 @@ public class DefaultApiExample {
 // Create an instance of the API class
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *instanceId = instanceId_example; // ID of the workflow instance (default to null)
+String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
 
 // Get Workflow Instance by ID
 [apiInstance getInstanceByIdWith:instanceId
+    sourceId:sourceId
               completionHandler: ^(ProcessInstanceDTO output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -2580,6 +2644,9 @@ String *instanceId = instanceId_example; // ID of the workflow instance (default
 // Create an instance of the API class
 var api = new OrchestratorPlugin.DefaultApi()
 var instanceId = instanceId_example; // {String} ID of the workflow instance
+var opts = {
+  'sourceId': sourceId_example // {String} Data Index source ID for the instance, when known
+};
 
 var callback = function(error, data, response) {
   if (error) {
@@ -2588,7 +2655,7 @@ var callback = function(error, data, response) {
     console.log('API called successfully. Returned data: ' + data);
   }
 };
-api.getInstanceById(instanceId, callback);
+api.getInstanceById(instanceId, opts, callback);
 </code></pre>
                             </div>
 
@@ -2612,10 +2679,11 @@ namespace Example
             // Create an instance of the API class
             var apiInstance = new DefaultApi();
             var instanceId = instanceId_example;  // String | ID of the workflow instance (default to null)
+            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
 
             try {
                 // Get Workflow Instance by ID
-                ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId);
+                ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.getInstanceById: " + e.Message );
@@ -2633,9 +2701,10 @@ require_once(__DIR__ . '/vendor/autoload.php');
 // Create an instance of the API class
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $instanceId = instanceId_example; // String | ID of the workflow instance
+$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
 try {
-    $result = $api_instance->getInstanceById($instanceId);
+    $result = $api_instance->getInstanceById($instanceId, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->getInstanceById: ', $e->getMessage(), PHP_EOL;
@@ -2651,9 +2720,10 @@ use WWW::OPenAPIClient::DefaultApi;
 # Create an instance of the API class
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $instanceId = instanceId_example; # String | ID of the workflow instance
+my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
 
 eval {
-    my $result = $api_instance->getInstanceById(instanceId => $instanceId);
+    my $result = $api_instance->getInstanceById(instanceId => $instanceId, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -2671,10 +2741,11 @@ from pprint import pprint
 # Create an instance of the API class
 api_instance = openapi_client.DefaultApi()
 instanceId = instanceId_example # String | ID of the workflow instance (default to null)
+sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
 
 try:
     # Get Workflow Instance by ID
-    api_response = api_instance.get_instance_by_id(instanceId)
+    api_response = api_instance.get_instance_by_id(instanceId, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->getInstanceById: %s\n" % e)</code></pre>
@@ -2685,9 +2756,10 @@ except ApiException as e:
 
 pub fn main() {
     let instanceId = instanceId_example; // String
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.getInstanceById(instanceId, &context).wait();
+    let result = client.getInstanceById(instanceId, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -2736,6 +2808,33 @@ ID of the workflow instance
 
 
 
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_getInstanceById_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the instance, when known
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
 
                           <h2>Responses</h2>
                             <h3 id="examples-Default-getInstanceById-title-200"></h3>
@@ -3350,7 +3449,7 @@ $(document).ready(function() {
                           <div class="tab-pane active" id="examples-Default-getWorkflowInputSchemaById-0-curl">
                             <pre class="prettyprint"><code class="language-bsh">curl -X GET \
  -H "Accept: application/json" \
- "http://localhost/v2/workflows/{workflowId}/inputSchema?instanceId=instanceId_example"
+ "http://localhost/v2/workflows/{workflowId}/inputSchema?instanceId=instanceId_example&sourceId=sourceId_example"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Default-getWorkflowInputSchemaById-0-java">
@@ -3369,9 +3468,10 @@ public class DefaultApiExample {
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to fetch
         String instanceId = instanceId_example; // String | ID of instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId);
+            InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowInputSchemaById");
@@ -3389,9 +3489,10 @@ final api_instance = DefaultApi();
 
 final String workflowId = new String(); // String | ID of the workflow to fetch
 final String instanceId = new String(); // String | ID of instance
+final String sourceId = new String(); // String | Data Index source ID for the instance, when known
 
 try {
-    final result = await api_instance.getWorkflowInputSchemaById(workflowId, instanceId);
+    final result = await api_instance.getWorkflowInputSchemaById(workflowId, instanceId, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->getWorkflowInputSchemaById: $e\n');
@@ -3408,9 +3509,10 @@ public class DefaultApiExample {
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to fetch
         String instanceId = instanceId_example; // String | ID of instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId);
+            InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowInputSchemaById");
@@ -3430,9 +3532,11 @@ public class DefaultApiExample {
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *workflowId = workflowId_example; // ID of the workflow to fetch (default to null)
 String *instanceId = instanceId_example; // ID of instance (optional) (default to null)
+String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
 
 [apiInstance getWorkflowInputSchemaByIdWith:workflowId
     instanceId:instanceId
+    sourceId:sourceId
               completionHandler: ^(InputSchemaResponseDTO output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -3451,7 +3555,8 @@ String *instanceId = instanceId_example; // ID of instance (optional) (default t
 var api = new OrchestratorPlugin.DefaultApi()
 var workflowId = workflowId_example; // {String} ID of the workflow to fetch
 var opts = {
-  'instanceId': instanceId_example // {String} ID of instance
+  'instanceId': instanceId_example, // {String} ID of instance
+  'sourceId': sourceId_example // {String} Data Index source ID for the instance, when known
 };
 
 var callback = function(error, data, response) {
@@ -3486,9 +3591,10 @@ namespace Example
             var apiInstance = new DefaultApi();
             var workflowId = workflowId_example;  // String | ID of the workflow to fetch (default to null)
             var instanceId = instanceId_example;  // String | ID of instance (optional)  (default to null)
+            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
 
             try {
-                InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId);
+                InputSchemaResponseDTO result = apiInstance.getWorkflowInputSchemaById(workflowId, instanceId, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.getWorkflowInputSchemaById: " + e.Message );
@@ -3507,9 +3613,10 @@ require_once(__DIR__ . '/vendor/autoload.php');
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $workflowId = workflowId_example; // String | ID of the workflow to fetch
 $instanceId = instanceId_example; // String | ID of instance
+$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
 try {
-    $result = $api_instance->getWorkflowInputSchemaById($workflowId, $instanceId);
+    $result = $api_instance->getWorkflowInputSchemaById($workflowId, $instanceId, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->getWorkflowInputSchemaById: ', $e->getMessage(), PHP_EOL;
@@ -3526,9 +3633,10 @@ use WWW::OPenAPIClient::DefaultApi;
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $workflowId = workflowId_example; # String | ID of the workflow to fetch
 my $instanceId = instanceId_example; # String | ID of instance
+my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
 
 eval {
-    my $result = $api_instance->getWorkflowInputSchemaById(workflowId => $workflowId, instanceId => $instanceId);
+    my $result = $api_instance->getWorkflowInputSchemaById(workflowId => $workflowId, instanceId => $instanceId, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -3547,9 +3655,10 @@ from pprint import pprint
 api_instance = openapi_client.DefaultApi()
 workflowId = workflowId_example # String | ID of the workflow to fetch (default to null)
 instanceId = instanceId_example # String | ID of instance (optional) (default to null)
+sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
 
 try:
-    api_response = api_instance.get_workflow_input_schema_by_id(workflowId, instanceId=instanceId)
+    api_response = api_instance.get_workflow_input_schema_by_id(workflowId, instanceId=instanceId, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->getWorkflowInputSchemaById: %s\n" % e)</code></pre>
@@ -3561,9 +3670,10 @@ except ApiException as e:
 pub fn main() {
     let workflowId = workflowId_example; // String
     let instanceId = instanceId_example; // String
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.getWorkflowInputSchemaById(workflowId, instanceId, &context).wait();
+    let result = client.getWorkflowInputSchemaById(workflowId, instanceId, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -3631,6 +3741,26 @@ ID of the workflow to fetch
 
                     <div class="inner description marked">
 ID of instance
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_getWorkflowInputSchemaById_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the instance, when known
                     </div>
             </div>
         </div>
@@ -4294,7 +4424,7 @@ $(document).ready(function() {
                           <div class="tab-pane active" id="examples-Default-getWorkflowLogById-0-curl">
                             <pre class="prettyprint"><code class="language-bsh">curl -X GET \
  -H "Accept: application/json" \
- "http://localhost/v2/workflows/instances/{instanceId}/logs?rawlog=true"
+ "http://localhost/v2/workflows/instances/{instanceId}/logs?sourceId=sourceId_example&rawlog=true"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Default-getWorkflowLogById-0-java">
@@ -4312,10 +4442,11 @@ public class DefaultApiExample {
         // Create an instance of the API class
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
         Boolean rawlog = true; // Boolean | whether to return the raw log or not
 
         try {
-            WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, rawlog);
+            WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, sourceId, rawlog);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowLogById");
@@ -4332,10 +4463,11 @@ public class DefaultApiExample {
 final api_instance = DefaultApi();
 
 final String instanceId = new String(); // String | ID of the workflow instance
+final String sourceId = new String(); // String | Data Index source ID for the instance, when known
 final Boolean rawlog = new Boolean(); // Boolean | whether to return the raw log or not
 
 try {
-    final result = await api_instance.getWorkflowLogById(instanceId, rawlog);
+    final result = await api_instance.getWorkflowLogById(instanceId, sourceId, rawlog);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->getWorkflowLogById: $e\n');
@@ -4351,10 +4483,11 @@ public class DefaultApiExample {
     public static void main(String[] args) {
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
         Boolean rawlog = true; // Boolean | whether to return the raw log or not
 
         try {
-            WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, rawlog);
+            WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, sourceId, rawlog);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowLogById");
@@ -4373,9 +4506,11 @@ public class DefaultApiExample {
 // Create an instance of the API class
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *instanceId = instanceId_example; // ID of the workflow instance (default to null)
+String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
 Boolean *rawlog = true; // whether to return the raw log or not (optional) (default to false)
 
 [apiInstance getWorkflowLogByIdWith:instanceId
+    sourceId:sourceId
     rawlog:rawlog
               completionHandler: ^(WorkflowLogsResponse output, NSError* error) {
     if (output) {
@@ -4395,6 +4530,7 @@ Boolean *rawlog = true; // whether to return the raw log or not (optional) (defa
 var api = new OrchestratorPlugin.DefaultApi()
 var instanceId = instanceId_example; // {String} ID of the workflow instance
 var opts = {
+  'sourceId': sourceId_example, // {String} Data Index source ID for the instance, when known
   'rawlog': true // {Boolean} whether to return the raw log or not
 };
 
@@ -4429,10 +4565,11 @@ namespace Example
             // Create an instance of the API class
             var apiInstance = new DefaultApi();
             var instanceId = instanceId_example;  // String | ID of the workflow instance (default to null)
+            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
             var rawlog = true;  // Boolean | whether to return the raw log or not (optional)  (default to false)
 
             try {
-                WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, rawlog);
+                WorkflowLogsResponse result = apiInstance.getWorkflowLogById(instanceId, sourceId, rawlog);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.getWorkflowLogById: " + e.Message );
@@ -4450,10 +4587,11 @@ require_once(__DIR__ . '/vendor/autoload.php');
 // Create an instance of the API class
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $instanceId = instanceId_example; // String | ID of the workflow instance
+$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 $rawlog = true; // Boolean | whether to return the raw log or not
 
 try {
-    $result = $api_instance->getWorkflowLogById($instanceId, $rawlog);
+    $result = $api_instance->getWorkflowLogById($instanceId, $sourceId, $rawlog);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->getWorkflowLogById: ', $e->getMessage(), PHP_EOL;
@@ -4469,10 +4607,11 @@ use WWW::OPenAPIClient::DefaultApi;
 # Create an instance of the API class
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $instanceId = instanceId_example; # String | ID of the workflow instance
+my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
 my $rawlog = true; # Boolean | whether to return the raw log or not
 
 eval {
-    my $result = $api_instance->getWorkflowLogById(instanceId => $instanceId, rawlog => $rawlog);
+    my $result = $api_instance->getWorkflowLogById(instanceId => $instanceId, sourceId => $sourceId, rawlog => $rawlog);
     print Dumper($result);
 };
 if ($@) {
@@ -4490,10 +4629,11 @@ from pprint import pprint
 # Create an instance of the API class
 api_instance = openapi_client.DefaultApi()
 instanceId = instanceId_example # String | ID of the workflow instance (default to null)
+sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
 rawlog = true # Boolean | whether to return the raw log or not (optional) (default to false)
 
 try:
-    api_response = api_instance.get_workflow_log_by_id(instanceId, rawlog=rawlog)
+    api_response = api_instance.get_workflow_log_by_id(instanceId, sourceId=sourceId, rawlog=rawlog)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->getWorkflowLogById: %s\n" % e)</code></pre>
@@ -4504,10 +4644,11 @@ except ApiException as e:
 
 pub fn main() {
     let instanceId = instanceId_example; // String
+    let sourceId = sourceId_example; // String
     let rawlog = true; // Boolean
 
     let mut context = DefaultApi::Context::default();
-    let result = client.getWorkflowLogById(instanceId, rawlog, &context).wait();
+    let result = client.getWorkflowLogById(instanceId, sourceId, rawlog, &context).wait();
 
     println!("{:?}", result);
 }
@@ -4562,6 +4703,26 @@ ID of the workflow instance
                                 <th width="150px">Name</th>
                                 <th>Description</th>
                               </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_getWorkflowLogById_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the instance, when known
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
                                 <tr><td style="width:150px;">rawlog</td>
 <td>
 
@@ -5162,7 +5323,7 @@ Unique identifier of the workflow
                           <div class="tab-pane active" id="examples-Default-getWorkflowSourceById-0-curl">
                             <pre class="prettyprint"><code class="language-bsh">curl -X GET \
  -H "Accept: text/plain,application/json" \
- "http://localhost/v2/workflows/{workflowId}/source"
+ "http://localhost/v2/workflows/{workflowId}/source?sourceId=sourceId_example"
 </code></pre>
                           </div>
                           <div class="tab-pane" id="examples-Default-getWorkflowSourceById-0-java">
@@ -5180,9 +5341,10 @@ public class DefaultApiExample {
         // Create an instance of the API class
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to fetch
+        String sourceId = sourceId_example; // String | Data Index source ID for the workflow, when known
 
         try {
-            'String' result = apiInstance.getWorkflowSourceById(workflowId);
+            'String' result = apiInstance.getWorkflowSourceById(workflowId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowSourceById");
@@ -5199,9 +5361,10 @@ public class DefaultApiExample {
 final api_instance = DefaultApi();
 
 final String workflowId = new String(); // String | ID of the workflow to fetch
+final String sourceId = new String(); // String | Data Index source ID for the workflow, when known
 
 try {
-    final result = await api_instance.getWorkflowSourceById(workflowId);
+    final result = await api_instance.getWorkflowSourceById(workflowId, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->getWorkflowSourceById: $e\n');
@@ -5217,9 +5380,10 @@ public class DefaultApiExample {
     public static void main(String[] args) {
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to fetch
+        String sourceId = sourceId_example; // String | Data Index source ID for the workflow, when known
 
         try {
-            'String' result = apiInstance.getWorkflowSourceById(workflowId);
+            'String' result = apiInstance.getWorkflowSourceById(workflowId, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#getWorkflowSourceById");
@@ -5238,8 +5402,10 @@ public class DefaultApiExample {
 // Create an instance of the API class
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *workflowId = workflowId_example; // ID of the workflow to fetch (default to null)
+String *sourceId = sourceId_example; // Data Index source ID for the workflow, when known (optional) (default to null)
 
 [apiInstance getWorkflowSourceByIdWith:workflowId
+    sourceId:sourceId
               completionHandler: ^('String' output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -5257,6 +5423,9 @@ String *workflowId = workflowId_example; // ID of the workflow to fetch (default
 // Create an instance of the API class
 var api = new OrchestratorPlugin.DefaultApi()
 var workflowId = workflowId_example; // {String} ID of the workflow to fetch
+var opts = {
+  'sourceId': sourceId_example // {String} Data Index source ID for the workflow, when known
+};
 
 var callback = function(error, data, response) {
   if (error) {
@@ -5265,7 +5434,7 @@ var callback = function(error, data, response) {
     console.log('API called successfully. Returned data: ' + data);
   }
 };
-api.getWorkflowSourceById(workflowId, callback);
+api.getWorkflowSourceById(workflowId, opts, callback);
 </code></pre>
                             </div>
 
@@ -5289,9 +5458,10 @@ namespace Example
             // Create an instance of the API class
             var apiInstance = new DefaultApi();
             var workflowId = workflowId_example;  // String | ID of the workflow to fetch (default to null)
+            var sourceId = sourceId_example;  // String | Data Index source ID for the workflow, when known (optional)  (default to null)
 
             try {
-                'String' result = apiInstance.getWorkflowSourceById(workflowId);
+                'String' result = apiInstance.getWorkflowSourceById(workflowId, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.getWorkflowSourceById: " + e.Message );
@@ -5309,9 +5479,10 @@ require_once(__DIR__ . '/vendor/autoload.php');
 // Create an instance of the API class
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $workflowId = workflowId_example; // String | ID of the workflow to fetch
+$sourceId = sourceId_example; // String | Data Index source ID for the workflow, when known
 
 try {
-    $result = $api_instance->getWorkflowSourceById($workflowId);
+    $result = $api_instance->getWorkflowSourceById($workflowId, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->getWorkflowSourceById: ', $e->getMessage(), PHP_EOL;
@@ -5327,9 +5498,10 @@ use WWW::OPenAPIClient::DefaultApi;
 # Create an instance of the API class
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $workflowId = workflowId_example; # String | ID of the workflow to fetch
+my $sourceId = sourceId_example; # String | Data Index source ID for the workflow, when known
 
 eval {
-    my $result = $api_instance->getWorkflowSourceById(workflowId => $workflowId);
+    my $result = $api_instance->getWorkflowSourceById(workflowId => $workflowId, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -5347,9 +5519,10 @@ from pprint import pprint
 # Create an instance of the API class
 api_instance = openapi_client.DefaultApi()
 workflowId = workflowId_example # String | ID of the workflow to fetch (default to null)
+sourceId = sourceId_example # String | Data Index source ID for the workflow, when known (optional) (default to null)
 
 try:
-    api_response = api_instance.get_workflow_source_by_id(workflowId)
+    api_response = api_instance.get_workflow_source_by_id(workflowId, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->getWorkflowSourceById: %s\n" % e)</code></pre>
@@ -5360,9 +5533,10 @@ except ApiException as e:
 
 pub fn main() {
     let workflowId = workflowId_example; // String
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.getWorkflowSourceById(workflowId, &context).wait();
+    let result = client.getWorkflowSourceById(workflowId, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -5411,6 +5585,33 @@ ID of the workflow to fetch
 
 
 
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_getWorkflowSourceById_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the workflow, when known
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
 
                           <h2>Responses</h2>
                             <h3 id="examples-Default-getWorkflowSourceById-title-200"></h3>
@@ -7248,7 +7449,7 @@ ID of the workflow to fetch
                             <pre class="prettyprint"><code class="language-bsh">curl -X POST \
  -H "Accept: application/json" \
  -H "Content-Type: application/json" \
- "http://localhost/v2/workflows/{workflowId}/{instanceId}/retrigger" \
+ "http://localhost/v2/workflows/{workflowId}/{instanceId}/retrigger?sourceId=sourceId_example" \
  -d '{
   &quot;authTokens&quot; : [ {
     &quot;provider&quot; : &quot;provider&quot;,
@@ -7277,9 +7478,10 @@ public class DefaultApiExample {
         String workflowId = workflowId_example; // String | ID of the workflow
         String instanceId = instanceId_example; // String | ID of the instance to retrigger
         RetriggerInstanceRequestDTO retriggerInstanceRequestDTO = ; // RetriggerInstanceRequestDTO | 
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO);
+            Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#retriggerInstance");
@@ -7298,9 +7500,10 @@ final api_instance = DefaultApi();
 final String workflowId = new String(); // String | ID of the workflow
 final String instanceId = new String(); // String | ID of the instance to retrigger
 final RetriggerInstanceRequestDTO retriggerInstanceRequestDTO = new RetriggerInstanceRequestDTO(); // RetriggerInstanceRequestDTO | 
+final String sourceId = new String(); // String | Data Index source ID for the instance, when known
 
 try {
-    final result = await api_instance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO);
+    final result = await api_instance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->retriggerInstance: $e\n');
@@ -7318,9 +7521,10 @@ public class DefaultApiExample {
         String workflowId = workflowId_example; // String | ID of the workflow
         String instanceId = instanceId_example; // String | ID of the instance to retrigger
         RetriggerInstanceRequestDTO retriggerInstanceRequestDTO = ; // RetriggerInstanceRequestDTO | 
+        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
         try {
-            Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO);
+            Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#retriggerInstance");
@@ -7341,11 +7545,13 @@ DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *workflowId = workflowId_example; // ID of the workflow (default to null)
 String *instanceId = instanceId_example; // ID of the instance to retrigger (default to null)
 RetriggerInstanceRequestDTO *retriggerInstanceRequestDTO = ; // 
+String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
 
 // Retrigger an instance
 [apiInstance retriggerInstanceWith:workflowId
     instanceId:instanceId
     retriggerInstanceRequestDTO:retriggerInstanceRequestDTO
+    sourceId:sourceId
               completionHandler: ^(Object output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -7365,6 +7571,9 @@ var api = new OrchestratorPlugin.DefaultApi()
 var workflowId = workflowId_example; // {String} ID of the workflow
 var instanceId = instanceId_example; // {String} ID of the instance to retrigger
 var retriggerInstanceRequestDTO = ; // {RetriggerInstanceRequestDTO} 
+var opts = {
+  'sourceId': sourceId_example // {String} Data Index source ID for the instance, when known
+};
 
 var callback = function(error, data, response) {
   if (error) {
@@ -7373,7 +7582,7 @@ var callback = function(error, data, response) {
     console.log('API called successfully. Returned data: ' + data);
   }
 };
-api.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, callback);
+api.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, opts, callback);
 </code></pre>
                             </div>
 
@@ -7399,10 +7608,11 @@ namespace Example
             var workflowId = workflowId_example;  // String | ID of the workflow (default to null)
             var instanceId = instanceId_example;  // String | ID of the instance to retrigger (default to null)
             var retriggerInstanceRequestDTO = new RetriggerInstanceRequestDTO(); // RetriggerInstanceRequestDTO | 
+            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
 
             try {
                 // Retrigger an instance
-                Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO);
+                Object result = apiInstance.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.retriggerInstance: " + e.Message );
@@ -7422,9 +7632,10 @@ $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $workflowId = workflowId_example; // String | ID of the workflow
 $instanceId = instanceId_example; // String | ID of the instance to retrigger
 $retriggerInstanceRequestDTO = ; // RetriggerInstanceRequestDTO | 
+$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
 
 try {
-    $result = $api_instance->retriggerInstance($workflowId, $instanceId, $retriggerInstanceRequestDTO);
+    $result = $api_instance->retriggerInstance($workflowId, $instanceId, $retriggerInstanceRequestDTO, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->retriggerInstance: ', $e->getMessage(), PHP_EOL;
@@ -7442,9 +7653,10 @@ my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $workflowId = workflowId_example; # String | ID of the workflow
 my $instanceId = instanceId_example; # String | ID of the instance to retrigger
 my $retriggerInstanceRequestDTO = WWW::OPenAPIClient::Object::RetriggerInstanceRequestDTO->new(); # RetriggerInstanceRequestDTO | 
+my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
 
 eval {
-    my $result = $api_instance->retriggerInstance(workflowId => $workflowId, instanceId => $instanceId, retriggerInstanceRequestDTO => $retriggerInstanceRequestDTO);
+    my $result = $api_instance->retriggerInstance(workflowId => $workflowId, instanceId => $instanceId, retriggerInstanceRequestDTO => $retriggerInstanceRequestDTO, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -7464,10 +7676,11 @@ api_instance = openapi_client.DefaultApi()
 workflowId = workflowId_example # String | ID of the workflow (default to null)
 instanceId = instanceId_example # String | ID of the instance to retrigger (default to null)
 retriggerInstanceRequestDTO =  # RetriggerInstanceRequestDTO | 
+sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
 
 try:
     # Retrigger an instance
-    api_response = api_instance.retrigger_instance(workflowId, instanceId, retriggerInstanceRequestDTO)
+    api_response = api_instance.retrigger_instance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->retriggerInstance: %s\n" % e)</code></pre>
@@ -7480,9 +7693,10 @@ pub fn main() {
     let workflowId = workflowId_example; // String
     let instanceId = instanceId_example; // String
     let retriggerInstanceRequestDTO = ; // RetriggerInstanceRequestDTO
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, &context).wait();
+    let result = client.retriggerInstance(workflowId, instanceId, retriggerInstanceRequestDTO, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -7600,6 +7814,33 @@ $(document).ready(function() {
                             </table>
 
 
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_retriggerInstance_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Data Index source ID for the instance, when known
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
 
                           <h2>Responses</h2>
                             <h3 id="examples-Default-retriggerInstance-title-200"></h3>

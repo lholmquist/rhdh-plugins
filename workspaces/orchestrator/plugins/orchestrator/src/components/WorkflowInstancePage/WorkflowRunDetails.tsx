@@ -40,6 +40,7 @@ import { orchestratorApiRef } from '../../api';
 import { VALUE_UNAVAILABLE } from '../../constants';
 import { useTranslation } from '../../hooks/useTranslation';
 import { workflowRouteRef } from '../../routes';
+import { buildUrl } from '../../utils/UrlUtils';
 import { WorkflowRunDetail } from '../types/WorkflowRunDetail';
 import { WorkflowInstanceStatusIndicator } from '../ui/WorkflowInstanceStatusIndicator';
 import { WorkflowStatus } from '../ui/WorkflowStatus';
@@ -81,7 +82,11 @@ export const WorkflowRunDetails: FC<WorkflowDetailsCardProps> = ({
     >
       <Grid item md={7} key="Workflow">
         <AboutField label={t('workflow.fields.workflow')}>
-          <Link to={workflowPageLink({ workflowId: details.workflowId })}>
+          <Link
+            to={buildUrl(workflowPageLink({ workflowId: details.workflowId }), {
+              sourceId: details.sourceId,
+            })}
+          >
             <Typography variant="subtitle2" component="div">
               <b>{capitalize(details.processName)}</b>
             </Typography>
