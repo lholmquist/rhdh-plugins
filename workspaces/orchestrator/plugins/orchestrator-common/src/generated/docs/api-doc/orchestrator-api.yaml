@@ -21,6 +21,191 @@ spec:
     servers:
       - url: /
     paths:
+      /v3/osl-v2/gateways/{sourceId}/workflows/overview:
+        get:
+          operationId: listOslV2WorkflowOverviews
+          summary: List OSL v2 workflow overviews
+          description: Returns configured Workflow Gateway definitions mapped to the Orchestrator workflow overview response shape.
+          parameters:
+            - name: sourceId
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: offset
+              in: query
+              schema:
+                type: integer
+                minimum: 0
+            - name: limit
+              in: query
+              schema:
+                type: integer
+                minimum: 0
+          responses:
+            '200':
+              description: Success
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/WorkflowOverviewListResultDTO'
+            '400':
+              description: The source contains workflow names that cannot be represented uniquely by the current overview contract
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
+            '500':
+              description: Error fetching OSL v2 workflow overviews
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
+      /v2/gateway/{sourceId}/definitions:
+        get:
+          operationId: listGatewayDefinitions
+          summary: List OSL v2 Gateway workflow definitions (prototype)
+          description: Returns native OSL v2 workflow identity objects visible to the caller.
+          parameters:
+            - name: sourceId
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            '200':
+              description: Success
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: object
+                      required: [namespace, name, version]
+                      properties:
+                        namespace:
+                          type: string
+                        name:
+                          type: string
+                        version:
+                          type: string
+            '500':
+              description: Error fetching Gateway definitions
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
+      /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version}:
+        get:
+          operationId: getGatewayDefinition
+          summary: Get a native OSL v2 workflow definition (prototype)
+          description: Returns the Gateway definition document, including its inline input schema when present.
+          parameters:
+            - name: sourceId
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: namespace
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: name
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: version
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            '200':
+              description: Success
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties: true
+            '500':
+              description: Error fetching Gateway definition
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
+      /v2/gateway/{sourceId}/instances:
+        get:
+          operationId: listGatewayInstances
+          summary: List OSL v2 Gateway instance metadata (prototype)
+          description: Queries the Gateway's instance endpoint and filters to workflow definitions visible to the caller.
+          parameters:
+            - name: sourceId
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            '200':
+              description: Success
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, namespace, name, version, status]
+                      properties:
+                        id:
+                          type: string
+                        namespace:
+                          type: string
+                        name:
+                          type: string
+                        version:
+                          type: string
+                        status:
+                          type: string
+                        startedAt:
+                          type: string
+                        endedAt:
+                          type: string
+            '500':
+              description: Error fetching Gateway instances
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
+      /v2/gateway/{sourceId}/instances/{instanceId}:
+        get:
+          operationId: getGatewayInstance
+          summary: Get OSL v2 Gateway instance metadata (prototype)
+          parameters:
+            - name: sourceId
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: instanceId
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            '200':
+              description: Success
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties: true
+            '500':
+              description: Error fetching Gateway instance
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/ErrorResponse'
       /v2/workflows/overview:
         post:
           operationId: getWorkflowsOverview
@@ -258,7 +443,7 @@ spec:
                 type: string
             - name: sourceId
               in: query
-              description: Data Index source ID for the instance, when known
+              description: Data Index or Workflow Gateway source ID for the instance, when known
               schema:
                 type: string
           responses:
@@ -339,6 +524,11 @@ spec:
               in: path
               description: ID of the workflow to execute
               required: true
+              schema:
+                type: string
+            - name: sourceId
+              in: query
+              description: Workflow Gateway source ID, when executing through OSL v2
               schema:
                 type: string
           requestBody:

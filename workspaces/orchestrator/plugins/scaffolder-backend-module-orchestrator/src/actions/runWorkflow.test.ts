@@ -139,6 +139,7 @@ describe('createRunWorkflowAction', () => {
         },
         targetEntity: 'component:default/sample-service',
       },
+      undefined,
       reqConfigOption,
     );
     expect(ctx.output).toHaveBeenCalledWith(
@@ -183,6 +184,7 @@ describe('createRunWorkflowAction', () => {
       expect.objectContaining({
         targetEntity: 'resource:prod/database',
       }),
+      undefined,
       reqConfigOption,
     );
     expect(ctx.output).toHaveBeenCalledWith(

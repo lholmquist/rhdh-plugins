@@ -204,7 +204,7 @@ orchestrator:
     # Optional and will just default to an empty string
     # messageKey: messageKey
   sonataFlowService:
-    # uncomment the next line to use podman instead of docker
+    # Use Podman for the local OSL v1 SonataFlow runtime.
     runtime: podman
     baseUrl: http://localhost
     port: 8899
@@ -215,8 +215,7 @@ orchestrator:
     # container:  registry.redhat.io/openshift-serverless-1/logic-swf-devmode-rhel8:1.36.0
     # notsecret
     notificationsBearerToken: bXljdXJscGFzc3dkCg== # NOSONAR
-    # notificationsUrl: http://host.docker.internal:7007
-    # uncomment the next line if you are using podman:
+    # Podman container-to-host callback address:
     notificationsUrl: http://host.containers.internal:7007
     # By default the Dev Mode workflows are Ephemeral. If you want to persist the data across restarts,
     # uncomment the next two lines, read more: https://www.rhdhorchestrator.io/blog/devmode-vs-prodmode/
@@ -226,11 +225,13 @@ orchestrator:
       gitRepositoryUrl: https://github.com/rhdhorchestrator/backstage-orchestrator-workflows.git
       localPath: ./.devModeTemp/repository # this will be under packages/backend
   dataIndexServices:
-    - id: demo-8080
-      name: Demo workflow server 8080
-      url: http://localhost:8080
-      description: Orchestrator demo workflow app on port 8080
-    - id: demo-8081
-      name: Demo workflow server 8081
-      url: http://localhost:8081
-      description: Orchestrator demo workflow app on port 8081
+    - id: osl-v1
+      name: OSL v1 Data Index (Podman)
+      url: http://localhost:8899
+      description: OSL v1 Data Index exposed by the Podman SonataFlow container
+      oslVersion: v1
+  workflowGatewayServices:
+    - id: osl-v2
+      name: OSL v2 Workflow Gateway (Kind)
+      url: http://localhost
+      description: OSL v2 Workflow Gateway exposed by the local Kind ingress

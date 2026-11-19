@@ -157,6 +157,7 @@ describe('OrchestratorClient', () => {
               },
             ],
           },
+          undefined,
           getDefaultTestRequestConfig(),
         );
       };

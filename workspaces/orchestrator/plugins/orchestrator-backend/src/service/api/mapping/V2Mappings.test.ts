@@ -31,6 +31,7 @@ import {
 } from '../test-utils';
 import {
   getProcessInstancesStatusDTOFromString,
+  mapGatewayInstanceToProcessInstanceDTO,
   mapToExecuteWorkflowResponseDTO,
   mapToProcessInstanceDTO,
   mapToWorkflowOverviewDTO,
@@ -121,6 +122,37 @@ describe('scenarios to verify mapToWorkflowOverviewDTO', () => {
     });
   });
 });
+describe('scenarios to verify mapGatewayInstanceToProcessInstanceDTO', () => {
+  it('maps Gateway metadata and normalizes RUNNING to ACTIVE', () => {
+    const result = mapGatewayInstanceToProcessInstanceDTO(
+      {
+        id: 'gateway-instance-1',
+        namespace: 'default',
+        name: 'yamlgreet',
+        version: '1.0.0',
+        status: 'RUNNING',
+        startedAt: '2026-11-18T12:00:00.000Z',
+      },
+      'osl-v2',
+      'OSL v2 Gateway',
+    );
+
+    expect(result).toEqual({
+      id: 'gateway-instance-1',
+      sourceId: 'osl-v2',
+      sourceName: 'OSL v2 Gateway',
+      version: '1.0.0',
+      processId: 'yamlgreet',
+      processName: 'yamlgreet',
+      state: ProcessInstanceStatusDTO.Active,
+      start: '2026-11-18T12:00:00.000Z',
+      end: undefined,
+      duration: undefined,
+      nodes: [],
+    });
+  });
+});
+
 describe('scenarios to verify mapToProcessInstanceDTO', () => {
   it('correctly maps ProcessInstanceDTO for not completed workflow', () => {
     // Arrange

@@ -6,6 +6,8 @@ All URIs are relative to *http://localhost*
 |------------- | ------------- | -------------|
 | [**abortWorkflow**](DefaultApi.md#abortWorkflow) | **DELETE** /v2/workflows/instances/{instanceId}/abort | Abort a workflow instance |
 | [**executeWorkflow**](DefaultApi.md#executeWorkflow) | **POST** /v2/workflows/{workflowId}/execute | Execute a workflow |
+| [**getGatewayDefinition**](DefaultApi.md#getGatewayDefinition) | **GET** /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version} | Get a native OSL v2 workflow definition (prototype) |
+| [**getGatewayInstance**](DefaultApi.md#getGatewayInstance) | **GET** /v2/gateway/{sourceId}/instances/{instanceId} | Get OSL v2 Gateway instance metadata (prototype) |
 | [**getInstanceById**](DefaultApi.md#getInstanceById) | **GET** /v2/workflows/instances/{instanceId} | Get Workflow Instance by ID |
 | [**getInstances**](DefaultApi.md#getInstances) | **POST** /v2/workflows/instances | Get instances |
 | [**getWorkflowInputSchemaById**](DefaultApi.md#getWorkflowInputSchemaById) | **GET** /v2/workflows/{workflowId}/inputSchema |  |
@@ -16,6 +18,9 @@ All URIs are relative to *http://localhost*
 | [**getWorkflowStatuses**](DefaultApi.md#getWorkflowStatuses) | **GET** /v2/workflows/instances/statuses | Get workflow status list |
 | [**getWorkflowsOverview**](DefaultApi.md#getWorkflowsOverview) | **POST** /v2/workflows/overview |  |
 | [**getWorkflowsOverviewForEntity**](DefaultApi.md#getWorkflowsOverviewForEntity) | **POST** /v2/workflows/overview/entity |  |
+| [**listGatewayDefinitions**](DefaultApi.md#listGatewayDefinitions) | **GET** /v2/gateway/{sourceId}/definitions | List OSL v2 Gateway workflow definitions (prototype) |
+| [**listGatewayInstances**](DefaultApi.md#listGatewayInstances) | **GET** /v2/gateway/{sourceId}/instances | List OSL v2 Gateway instance metadata (prototype) |
+| [**listOslV2WorkflowOverviews**](DefaultApi.md#listOslV2WorkflowOverviews) | **GET** /v3/osl-v2/gateways/{sourceId}/workflows/overview | List OSL v2 workflow overviews |
 | [**pingWorkflowServiceById**](DefaultApi.md#pingWorkflowServiceById) | **GET** /v2/workflows/{workflowId}/pingWorkflowService |  |
 | [**retriggerInstance**](DefaultApi.md#retriggerInstance) | **POST** /v2/workflows/{workflowId}/{instanceId}/retrigger | Retrigger an instance |
 
@@ -50,7 +55,7 @@ No authorization required
 
 <a name="executeWorkflow"></a>
 # **executeWorkflow**
-> ExecuteWorkflowResponseDTO executeWorkflow(workflowId, ExecuteWorkflowRequestDTO)
+> ExecuteWorkflowResponseDTO executeWorkflow(workflowId, ExecuteWorkflowRequestDTO, sourceId)
 
 Execute a workflow
 
@@ -62,6 +67,7 @@ Execute a workflow
 |------------- | ------------- | ------------- | -------------|
 | **workflowId** | **String**| ID of the workflow to execute | [default to null] |
 | **ExecuteWorkflowRequestDTO** | [**ExecuteWorkflowRequestDTO**](../Models/ExecuteWorkflowRequestDTO.md)|  | |
+| **sourceId** | **String**| Workflow Gateway source ID, when executing through OSL v2 | [optional] [default to null] |
 
 ### Return type
 
@@ -74,6 +80,62 @@ No authorization required
 ### HTTP request headers
 
 - **Content-Type**: application/json
+- **Accept**: application/json
+
+<a name="getGatewayDefinition"></a>
+# **getGatewayDefinition**
+> Object getGatewayDefinition(sourceId, namespace, name, version)
+
+Get a native OSL v2 workflow definition (prototype)
+
+    Returns the Gateway definition document, including its inline input schema when present.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+| **namespace** | **String**|  | [default to null] |
+| **name** | **String**|  | [default to null] |
+| **version** | **String**|  | [default to null] |
+
+### Return type
+
+**Object**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+<a name="getGatewayInstance"></a>
+# **getGatewayInstance**
+> Object getGatewayInstance(sourceId, instanceId)
+
+Get OSL v2 Gateway instance metadata (prototype)
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+| **instanceId** | **String**|  | [default to null] |
+
+### Return type
+
+**Object**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
 - **Accept**: application/json
 
 <a name="getInstanceById"></a>
@@ -89,7 +151,7 @@ Get Workflow Instance by ID
 |Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **instanceId** | **String**| ID of the workflow instance | [default to null] |
-| **sourceId** | **String**| Data Index source ID for the instance, when known | [optional] [default to null] |
+| **sourceId** | **String**| Data Index or Workflow Gateway source ID for the instance, when known | [optional] [default to null] |
 
 ### Return type
 
@@ -348,6 +410,89 @@ No authorization required
 ### HTTP request headers
 
 - **Content-Type**: application/json
+- **Accept**: application/json
+
+<a name="listGatewayDefinitions"></a>
+# **listGatewayDefinitions**
+> List listGatewayDefinitions(sourceId)
+
+List OSL v2 Gateway workflow definitions (prototype)
+
+    Returns native OSL v2 workflow identity objects visible to the caller.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+
+### Return type
+
+[**List**](../Models/listGatewayDefinitions_200_response_inner.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+<a name="listGatewayInstances"></a>
+# **listGatewayInstances**
+> List listGatewayInstances(sourceId)
+
+List OSL v2 Gateway instance metadata (prototype)
+
+    Queries the Gateway&#39;s instance endpoint and filters to workflow definitions visible to the caller.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+
+### Return type
+
+[**List**](../Models/listGatewayInstances_200_response_inner.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+<a name="listOslV2WorkflowOverviews"></a>
+# **listOslV2WorkflowOverviews**
+> WorkflowOverviewListResultDTO listOslV2WorkflowOverviews(sourceId, offset, limit)
+
+List OSL v2 workflow overviews
+
+    Returns configured Workflow Gateway definitions mapped to the Orchestrator workflow overview response shape.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+| **offset** | **Integer**|  | [optional] [default to null] |
+| **limit** | **Integer**|  | [optional] [default to null] |
+
+### Return type
+
+[**WorkflowOverviewListResultDTO**](../Models/WorkflowOverviewListResultDTO.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
 - **Accept**: application/json
 
 <a name="pingWorkflowServiceById"></a>

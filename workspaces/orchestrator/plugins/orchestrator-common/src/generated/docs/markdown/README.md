@@ -9,6 +9,8 @@ All URIs are relative to *http://localhost*
 |------------ | ------------- | ------------- | -------------|
 | *DefaultApi* | [**abortWorkflow**](Apis/DefaultApi.md#abortworkflow) | **DELETE** /v2/workflows/instances/{instanceId}/abort | Abort a workflow instance |
 *DefaultApi* | [**executeWorkflow**](Apis/DefaultApi.md#executeworkflow) | **POST** /v2/workflows/{workflowId}/execute | Execute a workflow |
+*DefaultApi* | [**getGatewayDefinition**](Apis/DefaultApi.md#getgatewaydefinition) | **GET** /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version} | Get a native OSL v2 workflow definition (prototype) |
+*DefaultApi* | [**getGatewayInstance**](Apis/DefaultApi.md#getgatewayinstance) | **GET** /v2/gateway/{sourceId}/instances/{instanceId} | Get OSL v2 Gateway instance metadata (prototype) |
 *DefaultApi* | [**getInstanceById**](Apis/DefaultApi.md#getinstancebyid) | **GET** /v2/workflows/instances/{instanceId} | Get Workflow Instance by ID |
 *DefaultApi* | [**getInstances**](Apis/DefaultApi.md#getinstances) | **POST** /v2/workflows/instances | Get instances |
 *DefaultApi* | [**getWorkflowInputSchemaById**](Apis/DefaultApi.md#getworkflowinputschemabyid) | **GET** /v2/workflows/{workflowId}/inputSchema | Get the workflow input schema. It defines the input fields of the workflow |
@@ -19,6 +21,9 @@ All URIs are relative to *http://localhost*
 *DefaultApi* | [**getWorkflowStatuses**](Apis/DefaultApi.md#getworkflowstatuses) | **GET** /v2/workflows/instances/statuses | Get workflow status list |
 *DefaultApi* | [**getWorkflowsOverview**](Apis/DefaultApi.md#getworkflowsoverview) | **POST** /v2/workflows/overview | Returns the key fields of the workflow including data on the last run instance |
 *DefaultApi* | [**getWorkflowsOverviewForEntity**](Apis/DefaultApi.md#getworkflowsoverviewforentity) | **POST** /v2/workflows/overview/entity | Returns the key fields of the workflow including data on the last run instance |
+*DefaultApi* | [**listGatewayDefinitions**](Apis/DefaultApi.md#listgatewaydefinitions) | **GET** /v2/gateway/{sourceId}/definitions | List OSL v2 Gateway workflow definitions (prototype) |
+*DefaultApi* | [**listGatewayInstances**](Apis/DefaultApi.md#listgatewayinstances) | **GET** /v2/gateway/{sourceId}/instances | List OSL v2 Gateway instance metadata (prototype) |
+*DefaultApi* | [**listOslV2WorkflowOverviews**](Apis/DefaultApi.md#listoslv2workflowoverviews) | **GET** /v3/osl-v2/gateways/{sourceId}/workflows/overview | List OSL v2 workflow overviews |
 *DefaultApi* | [**pingWorkflowServiceById**](Apis/DefaultApi.md#pingworkflowservicebyid) | **GET** /v2/workflows/{workflowId}/pingWorkflowService | Returns true if the workflow service is up for the given workflow ID. |
 *DefaultApi* | [**retriggerInstance**](Apis/DefaultApi.md#retriggerinstance) | **POST** /v2/workflows/{workflowId}/{instanceId}/retrigger | Retrigger an instance |
 
@@ -62,6 +67,8 @@ All URIs are relative to *http://localhost*
  - [WorkflowRunStatsDTO](./Models/WorkflowRunStatsDTO.md)
  - [WorkflowRunStatusDTO](./Models/WorkflowRunStatusDTO.md)
  - [getWorkflowsOverviewForEntity_request](./Models/getWorkflowsOverviewForEntity_request.md)
+ - [listGatewayDefinitions_200_response_inner](./Models/listGatewayDefinitions_200_response_inner.md)
+ - [listGatewayInstances_200_response_inner](./Models/listGatewayInstances_200_response_inner.md)
 
 
 <a name="documentation-for-authorization"></a>

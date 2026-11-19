@@ -105,6 +105,7 @@ export class OrchestratorClient implements OrchestratorApi {
     workflowId: string;
     parameters: JsonObject;
     authTokens: AuthToken[];
+    sourceId?: string;
     targetEntity?: string;
   }): Promise<AxiosResponse<ExecuteWorkflowResponseDTO>> {
     const defaultApi = await this.getDefaultAPI();
@@ -120,6 +121,7 @@ export class OrchestratorClient implements OrchestratorApi {
       return await defaultApi.executeWorkflow(
         args.workflowId,
         requestBody,
+        args.sourceId,
         reqConfigOption,
       );
     } catch (err) {
@@ -208,6 +210,25 @@ export class OrchestratorClient implements OrchestratorApi {
       throw getError(err);
     }
   }
+  async listOslV2WorkflowOverviews(
+    sourceId: string,
+    paginationInfo?: PaginationInfoDTO,
+  ): Promise<AxiosResponse<WorkflowOverviewListResultDTO>> {
+    const defaultApi = await this.getDefaultAPI();
+    const reqConfigOption: AxiosRequestConfig =
+      await this.getDefaultReqConfig();
+    try {
+      return await defaultApi.listOslV2WorkflowOverviews(
+        sourceId,
+        paginationInfo?.offset,
+        paginationInfo?.pageSize,
+        reqConfigOption,
+      );
+    } catch (err) {
+      throw getError(err);
+    }
+  }
+
   async getWorkflowsOverviewForEntity(
     targetEntity: string,
     annotationWorkflowIds: string[],

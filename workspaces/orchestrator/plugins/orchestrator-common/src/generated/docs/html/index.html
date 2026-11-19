@@ -978,6 +978,46 @@ ul.nav-tabs {
     }
   }
 };
+    defs["listGatewayDefinitions_200_response_inner"] = {
+  "required" : [ "name", "namespace", "version" ],
+  "properties" : {
+    "namespace" : {
+      "type" : "string"
+    },
+    "name" : {
+      "type" : "string"
+    },
+    "version" : {
+      "type" : "string"
+    }
+  }
+};
+    defs["listGatewayInstances_200_response_inner"] = {
+  "required" : [ "id", "name", "namespace", "status", "version" ],
+  "properties" : {
+    "id" : {
+      "type" : "string"
+    },
+    "namespace" : {
+      "type" : "string"
+    },
+    "name" : {
+      "type" : "string"
+    },
+    "version" : {
+      "type" : "string"
+    },
+    "status" : {
+      "type" : "string"
+    },
+    "startedAt" : {
+      "type" : "string"
+    },
+    "endedAt" : {
+      "type" : "string"
+    }
+  }
+};
     defs["LogicalFilter"] = {
   "required" : [ "filters", "operator" ],
   "properties" : {
@@ -1505,6 +1545,12 @@ ul.nav-tabs {
                     <li data-group="Default" data-name="executeWorkflow" class="">
                       <a href="#api-Default-executeWorkflow">executeWorkflow</a>
                     </li>
+                    <li data-group="Default" data-name="getGatewayDefinition" class="">
+                      <a href="#api-Default-getGatewayDefinition">getGatewayDefinition</a>
+                    </li>
+                    <li data-group="Default" data-name="getGatewayInstance" class="">
+                      <a href="#api-Default-getGatewayInstance">getGatewayInstance</a>
+                    </li>
                     <li data-group="Default" data-name="getInstanceById" class="">
                       <a href="#api-Default-getInstanceById">getInstanceById</a>
                     </li>
@@ -1534,6 +1580,15 @@ ul.nav-tabs {
                     </li>
                     <li data-group="Default" data-name="getWorkflowsOverviewForEntity" class="">
                       <a href="#api-Default-getWorkflowsOverviewForEntity">getWorkflowsOverviewForEntity</a>
+                    </li>
+                    <li data-group="Default" data-name="listGatewayDefinitions" class="">
+                      <a href="#api-Default-listGatewayDefinitions">listGatewayDefinitions</a>
+                    </li>
+                    <li data-group="Default" data-name="listGatewayInstances" class="">
+                      <a href="#api-Default-listGatewayInstances">listGatewayInstances</a>
+                    </li>
+                    <li data-group="Default" data-name="listOslV2WorkflowOverviews" class="">
+                      <a href="#api-Default-listOslV2WorkflowOverviews">listOslV2WorkflowOverviews</a>
                     </li>
                     <li data-group="Default" data-name="pingWorkflowServiceById" class="">
                       <a href="#api-Default-pingWorkflowServiceById">pingWorkflowServiceById</a>
@@ -2058,7 +2113,7 @@ Data Index source ID for the instance, when known
                             <pre class="prettyprint"><code class="language-bsh">curl -X POST \
  -H "Accept: application/json" \
  -H "Content-Type: application/json" \
- "http://localhost/v2/workflows/{workflowId}/execute" \
+ "http://localhost/v2/workflows/{workflowId}/execute?sourceId=sourceId_example" \
  -d '{
   &quot;inputData&quot; : &quot;{}&quot;,
   &quot;authTokens&quot; : [ {
@@ -2088,9 +2143,10 @@ public class DefaultApiExample {
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to execute
         ExecuteWorkflowRequestDTO executeWorkflowRequestDTO = ; // ExecuteWorkflowRequestDTO | 
+        String sourceId = sourceId_example; // String | Workflow Gateway source ID, when executing through OSL v2
 
         try {
-            ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO);
+            ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#executeWorkflow");
@@ -2108,9 +2164,10 @@ final api_instance = DefaultApi();
 
 final String workflowId = new String(); // String | ID of the workflow to execute
 final ExecuteWorkflowRequestDTO executeWorkflowRequestDTO = new ExecuteWorkflowRequestDTO(); // ExecuteWorkflowRequestDTO | 
+final String sourceId = new String(); // String | Workflow Gateway source ID, when executing through OSL v2
 
 try {
-    final result = await api_instance.executeWorkflow(workflowId, executeWorkflowRequestDTO);
+    final result = await api_instance.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId);
     print(result);
 } catch (e) {
     print('Exception when calling DefaultApi->executeWorkflow: $e\n');
@@ -2127,9 +2184,10 @@ public class DefaultApiExample {
         DefaultApi apiInstance = new DefaultApi();
         String workflowId = workflowId_example; // String | ID of the workflow to execute
         ExecuteWorkflowRequestDTO executeWorkflowRequestDTO = ; // ExecuteWorkflowRequestDTO | 
+        String sourceId = sourceId_example; // String | Workflow Gateway source ID, when executing through OSL v2
 
         try {
-            ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO);
+            ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling DefaultApi#executeWorkflow");
@@ -2149,10 +2207,12 @@ public class DefaultApiExample {
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *workflowId = workflowId_example; // ID of the workflow to execute (default to null)
 ExecuteWorkflowRequestDTO *executeWorkflowRequestDTO = ; // 
+String *sourceId = sourceId_example; // Workflow Gateway source ID, when executing through OSL v2 (optional) (default to null)
 
 // Execute a workflow
 [apiInstance executeWorkflowWith:workflowId
     executeWorkflowRequestDTO:executeWorkflowRequestDTO
+    sourceId:sourceId
               completionHandler: ^(ExecuteWorkflowResponseDTO output, NSError* error) {
     if (output) {
         NSLog(@"%@", output);
@@ -2171,6 +2231,9 @@ ExecuteWorkflowRequestDTO *executeWorkflowRequestDTO = ; //
 var api = new OrchestratorPlugin.DefaultApi()
 var workflowId = workflowId_example; // {String} ID of the workflow to execute
 var executeWorkflowRequestDTO = ; // {ExecuteWorkflowRequestDTO} 
+var opts = {
+  'sourceId': sourceId_example // {String} Workflow Gateway source ID, when executing through OSL v2
+};
 
 var callback = function(error, data, response) {
   if (error) {
@@ -2179,7 +2242,7 @@ var callback = function(error, data, response) {
     console.log('API called successfully. Returned data: ' + data);
   }
 };
-api.executeWorkflow(workflowId, executeWorkflowRequestDTO, callback);
+api.executeWorkflow(workflowId, executeWorkflowRequestDTO, opts, callback);
 </code></pre>
                             </div>
 
@@ -2204,10 +2267,11 @@ namespace Example
             var apiInstance = new DefaultApi();
             var workflowId = workflowId_example;  // String | ID of the workflow to execute (default to null)
             var executeWorkflowRequestDTO = new ExecuteWorkflowRequestDTO(); // ExecuteWorkflowRequestDTO | 
+            var sourceId = sourceId_example;  // String | Workflow Gateway source ID, when executing through OSL v2 (optional)  (default to null)
 
             try {
                 // Execute a workflow
-                ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO);
+                ExecuteWorkflowResponseDTO result = apiInstance.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId);
                 Debug.WriteLine(result);
             } catch (Exception e) {
                 Debug.Print("Exception when calling DefaultApi.executeWorkflow: " + e.Message );
@@ -2226,9 +2290,10 @@ require_once(__DIR__ . '/vendor/autoload.php');
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $workflowId = workflowId_example; // String | ID of the workflow to execute
 $executeWorkflowRequestDTO = ; // ExecuteWorkflowRequestDTO | 
+$sourceId = sourceId_example; // String | Workflow Gateway source ID, when executing through OSL v2
 
 try {
-    $result = $api_instance->executeWorkflow($workflowId, $executeWorkflowRequestDTO);
+    $result = $api_instance->executeWorkflow($workflowId, $executeWorkflowRequestDTO, $sourceId);
     print_r($result);
 } catch (Exception $e) {
     echo 'Exception when calling DefaultApi->executeWorkflow: ', $e->getMessage(), PHP_EOL;
@@ -2245,9 +2310,10 @@ use WWW::OPenAPIClient::DefaultApi;
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $workflowId = workflowId_example; # String | ID of the workflow to execute
 my $executeWorkflowRequestDTO = WWW::OPenAPIClient::Object::ExecuteWorkflowRequestDTO->new(); # ExecuteWorkflowRequestDTO | 
+my $sourceId = sourceId_example; # String | Workflow Gateway source ID, when executing through OSL v2
 
 eval {
-    my $result = $api_instance->executeWorkflow(workflowId => $workflowId, executeWorkflowRequestDTO => $executeWorkflowRequestDTO);
+    my $result = $api_instance->executeWorkflow(workflowId => $workflowId, executeWorkflowRequestDTO => $executeWorkflowRequestDTO, sourceId => $sourceId);
     print Dumper($result);
 };
 if ($@) {
@@ -2266,10 +2332,11 @@ from pprint import pprint
 api_instance = openapi_client.DefaultApi()
 workflowId = workflowId_example # String | ID of the workflow to execute (default to null)
 executeWorkflowRequestDTO =  # ExecuteWorkflowRequestDTO | 
+sourceId = sourceId_example # String | Workflow Gateway source ID, when executing through OSL v2 (optional) (default to null)
 
 try:
     # Execute a workflow
-    api_response = api_instance.execute_workflow(workflowId, executeWorkflowRequestDTO)
+    api_response = api_instance.execute_workflow(workflowId, executeWorkflowRequestDTO, sourceId=sourceId)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DefaultApi->executeWorkflow: %s\n" % e)</code></pre>
@@ -2281,9 +2348,10 @@ except ApiException as e:
 pub fn main() {
     let workflowId = workflowId_example; // String
     let executeWorkflowRequestDTO = ; // ExecuteWorkflowRequestDTO
+    let sourceId = sourceId_example; // String
 
     let mut context = DefaultApi::Context::default();
-    let result = client.executeWorkflow(workflowId, executeWorkflowRequestDTO, &context).wait();
+    let result = client.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId, &context).wait();
 
     println!("{:?}", result);
 }
@@ -2378,6 +2446,33 @@ $(document).ready(function() {
                             </table>
 
 
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">sourceId</td>
+<td>
+
+
+    <div id="d2e199_executeWorkflow_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+                    <div class="inner description marked">
+Workflow Gateway source ID, when executing through OSL v2
+                    </div>
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
 
                           <h2>Responses</h2>
                             <h3 id="examples-Default-executeWorkflow-title-200"></h3>
@@ -2507,6 +2602,958 @@ $(document).ready(function() {
                         </article>
                       </div>
                       <hr>
+                    <div id="api-Default-getGatewayDefinition">
+                      <article id="api-Default-getGatewayDefinition-0" data-group="User" data-name="getGatewayDefinition" data-version="0">
+                        <div class="pull-left">
+                          <h1>getGatewayDefinition</h1>
+                          <p>Get a native OSL v2 workflow definition (prototype)</p>
+                        </div>
+                        <div class="pull-right"></div>
+                        <div class="clearfix"></div>
+                        <p></p>
+                        <p class="marked">Returns the Gateway definition document, including its inline input schema when present.</p>
+                        <p></p>
+                        <br />
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version}</span></code></pre>
+                        <p>
+                          <h3>Usage and SDK Samples</h3>
+                        </p>
+                        <ul class="nav nav-tabs nav-tabs-examples">
+                          <li class="active"><a href="#examples-Default-getGatewayDefinition-0-curl">Curl</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-java">Java</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-dart">Dart</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-android">Android</a></li>
+                          <!--<li class=""><a href="#examples-Default-getGatewayDefinition-0-groovy">Groovy</a></li>-->
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-objc">Obj-C</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-javascript">JavaScript</a></li>
+                          <!--<li class=""><a href="#examples-Default-getGatewayDefinition-0-angular">Angular</a></li>-->
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-csharp">C#</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-php">PHP</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-perl">Perl</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-python">Python</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayDefinition-0-rust">Rust</a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                          <div class="tab-pane active" id="examples-Default-getGatewayDefinition-0-curl">
+                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
+ -H "Accept: application/json" \
+ "http://localhost/v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version}"
+</code></pre>
+                          </div>
+                          <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-java">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
+import org.openapitools.client.auth.*;
+import org.openapitools.client.model.*;
+import org.openapitools.client.api.DefaultApi;
+
+import java.io.File;
+import java.util.*;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+
+        // Create an instance of the API class
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        String namespace = namespace_example; // String | 
+        String name = name_example; // String | 
+        String version = version_example; // String | 
+
+        try {
+            Object result = apiInstance.getGatewayDefinition(sourceId, namespace, name, version);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#getGatewayDefinition");
+            e.printStackTrace();
+        }
+    }
+}
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-dart">
+                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
+
+final api_instance = DefaultApi();
+
+final String sourceId = new String(); // String | 
+final String namespace = new String(); // String | 
+final String name = new String(); // String | 
+final String version = new String(); // String | 
+
+try {
+    final result = await api_instance.getGatewayDefinition(sourceId, namespace, name, version);
+    print(result);
+} catch (e) {
+    print('Exception when calling DefaultApi->getGatewayDefinition: $e\n');
+}
+
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-android">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.DefaultApi;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        String namespace = namespace_example; // String | 
+        String name = name_example; // String | 
+        String version = version_example; // String | 
+
+        try {
+            Object result = apiInstance.getGatewayDefinition(sourceId, namespace, name, version);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#getGatewayDefinition");
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+                          </div>
+  <!--
+  <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-groovy">
+  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+  </div> -->
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-objc">
+                              <pre class="prettyprint"><code class="language-cpp">
+
+// Create an instance of the API class
+DefaultApi *apiInstance = [[DefaultApi alloc] init];
+String *sourceId = sourceId_example; //  (default to null)
+String *namespace = namespace_example; //  (default to null)
+String *name = name_example; //  (default to null)
+String *version = version_example; //  (default to null)
+
+// Get a native OSL v2 workflow definition (prototype)
+[apiInstance getGatewayDefinitionWith:sourceId
+    namespace:namespace
+    name:name
+    version:version
+              completionHandler: ^(Object output, NSError* error) {
+    if (output) {
+        NSLog(@"%@", output);
+    }
+    if (error) {
+        NSLog(@"Error: %@", error);
+    }
+}];
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-javascript">
+                              <pre class="prettyprint"><code class="language-js">var OrchestratorPlugin = require('orchestrator_plugin');
+
+// Create an instance of the API class
+var api = new OrchestratorPlugin.DefaultApi()
+var sourceId = sourceId_example; // {String} 
+var namespace = namespace_example; // {String} 
+var name = name_example; // {String} 
+var version = version_example; // {String} 
+
+var callback = function(error, data, response) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log('API called successfully. Returned data: ' + data);
+  }
+};
+api.getGatewayDefinition(sourceId, namespace, name, version, callback);
+</code></pre>
+                            </div>
+
+                            <!--<div class="tab-pane" id="examples-Default-getGatewayDefinition-0-angular">
+              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+            </div>-->
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-csharp">
+                              <pre class="prettyprint"><code class="language-cs">using System;
+using System.Diagnostics;
+using Org.OpenAPITools.Api;
+using Org.OpenAPITools.Client;
+using Org.OpenAPITools.Model;
+
+namespace Example
+{
+    public class getGatewayDefinitionExample
+    {
+        public void main()
+        {
+
+            // Create an instance of the API class
+            var apiInstance = new DefaultApi();
+            var sourceId = sourceId_example;  // String |  (default to null)
+            var namespace = namespace_example;  // String |  (default to null)
+            var name = name_example;  // String |  (default to null)
+            var version = version_example;  // String |  (default to null)
+
+            try {
+                // Get a native OSL v2 workflow definition (prototype)
+                Object result = apiInstance.getGatewayDefinition(sourceId, namespace, name, version);
+                Debug.WriteLine(result);
+            } catch (Exception e) {
+                Debug.Print("Exception when calling DefaultApi.getGatewayDefinition: " + e.Message );
+            }
+        }
+    }
+}
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-php">
+                              <pre class="prettyprint"><code class="language-php"><&#63;php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+// Create an instance of the API class
+$api_instance = new OpenAPITools\Client\Api\DefaultApi();
+$sourceId = sourceId_example; // String | 
+$namespace = namespace_example; // String | 
+$name = name_example; // String | 
+$version = version_example; // String | 
+
+try {
+    $result = $api_instance->getGatewayDefinition($sourceId, $namespace, $name, $version);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling DefaultApi->getGatewayDefinition: ', $e->getMessage(), PHP_EOL;
+}
+?></code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-perl">
+                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
+use WWW::OPenAPIClient::Configuration;
+use WWW::OPenAPIClient::DefaultApi;
+
+# Create an instance of the API class
+my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
+my $sourceId = sourceId_example; # String | 
+my $namespace = namespace_example; # String | 
+my $name = name_example; # String | 
+my $version = version_example; # String | 
+
+eval {
+    my $result = $api_instance->getGatewayDefinition(sourceId => $sourceId, namespace => $namespace, name => $name, version => $version);
+    print Dumper($result);
+};
+if ($@) {
+    warn "Exception when calling DefaultApi->getGatewayDefinition: $@\n";
+}</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-python">
+                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
+import time
+import openapi_client
+from openapi_client.rest import ApiException
+from pprint import pprint
+
+# Create an instance of the API class
+api_instance = openapi_client.DefaultApi()
+sourceId = sourceId_example # String |  (default to null)
+namespace = namespace_example # String |  (default to null)
+name = name_example # String |  (default to null)
+version = version_example # String |  (default to null)
+
+try:
+    # Get a native OSL v2 workflow definition (prototype)
+    api_response = api_instance.get_gateway_definition(sourceId, namespace, name, version)
+    pprint(api_response)
+except ApiException as e:
+    print("Exception when calling DefaultApi->getGatewayDefinition: %s\n" % e)</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayDefinition-0-rust">
+                              <pre class="prettyprint"><code class="language-rust">extern crate DefaultApi;
+
+pub fn main() {
+    let sourceId = sourceId_example; // String
+    let namespace = namespace_example; // String
+    let name = name_example; // String
+    let version = version_example; // String
+
+    let mut context = DefaultApi::Context::default();
+    let result = client.getGatewayDefinition(sourceId, namespace, name, version, &context).wait();
+
+    println!("{:?}", result);
+}
+</code></pre>
+                            </div>
+                          </div>
+
+                          <h2>Scopes</h2>
+                          <table>
+                            
+                          </table>
+
+                          <h2>Parameters</h2>
+
+                            <div class="methodsubtabletitle">Path parameters</div>
+                            <table id="methodsubtable">
+                                <tr>
+                                  <th width="150px">Name</th>
+                                  <th>Description</th>
+                                </tr>
+                                  <tr><td style="width:150px;">sourceId*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayDefinition_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                  <tr><td style="width:150px;">namespace*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayDefinition_namespace">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                  <tr><td style="width:150px;">name*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayDefinition_name">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                  <tr><td style="width:150px;">version*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayDefinition_version">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+
+
+
+
+                          <h2>Responses</h2>
+                            <h3 id="examples-Default-getGatewayDefinition-title-200"></h3>
+                            <p id="examples-Default-getGatewayDefinition-description-200" class="marked"></p>
+                            <script>
+                              var responseDefault200_description = `Success`;
+                              var responseDefault200_description_break = responseDefault200_description.indexOf('\n');
+                              if (responseDefault200_description_break == -1) {
+                                $("#examples-Default-getGatewayDefinition-title-200").text("Status: 200 - " + responseDefault200_description);
+                              } else {
+                                $("#examples-Default-getGatewayDefinition-title-200").text("Status: 200 - " + responseDefault200_description.substring(0, responseDefault200_description_break));
+                                $("#examples-Default-getGatewayDefinition-description-200").html(responseDefault200_description.substring(responseDefault200_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-getGatewayDefinition-200" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-getGatewayDefinition-200-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-getGatewayDefinition-200-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-getGatewayDefinition-200-schema">
+                                  <div id="responses-Default-getGatewayDefinition-schema-200" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-getGatewayDefinition-200-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-getGatewayDefinition-schema-200');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-getGatewayDefinition-200-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-getGatewayDefinition-title-500"></h3>
+                            <p id="examples-Default-getGatewayDefinition-description-500" class="marked"></p>
+                            <script>
+                              var responseDefault500_description = `Error fetching Gateway definition`;
+                              var responseDefault500_description_break = responseDefault500_description.indexOf('\n');
+                              if (responseDefault500_description_break == -1) {
+                                $("#examples-Default-getGatewayDefinition-title-500").text("Status: 500 - " + responseDefault500_description);
+                              } else {
+                                $("#examples-Default-getGatewayDefinition-title-500").text("Status: 500 - " + responseDefault500_description.substring(0, responseDefault500_description_break));
+                                $("#examples-Default-getGatewayDefinition-description-500").html(responseDefault500_description.substring(responseDefault500_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-getGatewayDefinition-500" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-getGatewayDefinition-500-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-getGatewayDefinition-500-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-getGatewayDefinition-500-schema">
+                                  <div id="responses-Default-getGatewayDefinition-schema-500" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-getGatewayDefinition-500-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-getGatewayDefinition-schema-500');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-getGatewayDefinition-500-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                        </article>
+                      </div>
+                      <hr>
+                    <div id="api-Default-getGatewayInstance">
+                      <article id="api-Default-getGatewayInstance-0" data-group="User" data-name="getGatewayInstance" data-version="0">
+                        <div class="pull-left">
+                          <h1>getGatewayInstance</h1>
+                          <p>Get OSL v2 Gateway instance metadata (prototype)</p>
+                        </div>
+                        <div class="pull-right"></div>
+                        <div class="clearfix"></div>
+                        <p></p>
+                        <p class="marked"></p>
+                        <p></p>
+                        <br />
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/v2/gateway/{sourceId}/instances/{instanceId}</span></code></pre>
+                        <p>
+                          <h3>Usage and SDK Samples</h3>
+                        </p>
+                        <ul class="nav nav-tabs nav-tabs-examples">
+                          <li class="active"><a href="#examples-Default-getGatewayInstance-0-curl">Curl</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-java">Java</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-dart">Dart</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-android">Android</a></li>
+                          <!--<li class=""><a href="#examples-Default-getGatewayInstance-0-groovy">Groovy</a></li>-->
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-objc">Obj-C</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-javascript">JavaScript</a></li>
+                          <!--<li class=""><a href="#examples-Default-getGatewayInstance-0-angular">Angular</a></li>-->
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-csharp">C#</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-php">PHP</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-perl">Perl</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-python">Python</a></li>
+                          <li class=""><a href="#examples-Default-getGatewayInstance-0-rust">Rust</a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                          <div class="tab-pane active" id="examples-Default-getGatewayInstance-0-curl">
+                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
+ -H "Accept: application/json" \
+ "http://localhost/v2/gateway/{sourceId}/instances/{instanceId}"
+</code></pre>
+                          </div>
+                          <div class="tab-pane" id="examples-Default-getGatewayInstance-0-java">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
+import org.openapitools.client.auth.*;
+import org.openapitools.client.model.*;
+import org.openapitools.client.api.DefaultApi;
+
+import java.io.File;
+import java.util.*;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+
+        // Create an instance of the API class
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        String instanceId = instanceId_example; // String | 
+
+        try {
+            Object result = apiInstance.getGatewayInstance(sourceId, instanceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#getGatewayInstance");
+            e.printStackTrace();
+        }
+    }
+}
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-getGatewayInstance-0-dart">
+                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
+
+final api_instance = DefaultApi();
+
+final String sourceId = new String(); // String | 
+final String instanceId = new String(); // String | 
+
+try {
+    final result = await api_instance.getGatewayInstance(sourceId, instanceId);
+    print(result);
+} catch (e) {
+    print('Exception when calling DefaultApi->getGatewayInstance: $e\n');
+}
+
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-getGatewayInstance-0-android">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.DefaultApi;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        String instanceId = instanceId_example; // String | 
+
+        try {
+            Object result = apiInstance.getGatewayInstance(sourceId, instanceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#getGatewayInstance");
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+                          </div>
+  <!--
+  <div class="tab-pane" id="examples-Default-getGatewayInstance-0-groovy">
+  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+  </div> -->
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-objc">
+                              <pre class="prettyprint"><code class="language-cpp">
+
+// Create an instance of the API class
+DefaultApi *apiInstance = [[DefaultApi alloc] init];
+String *sourceId = sourceId_example; //  (default to null)
+String *instanceId = instanceId_example; //  (default to null)
+
+// Get OSL v2 Gateway instance metadata (prototype)
+[apiInstance getGatewayInstanceWith:sourceId
+    instanceId:instanceId
+              completionHandler: ^(Object output, NSError* error) {
+    if (output) {
+        NSLog(@"%@", output);
+    }
+    if (error) {
+        NSLog(@"Error: %@", error);
+    }
+}];
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-javascript">
+                              <pre class="prettyprint"><code class="language-js">var OrchestratorPlugin = require('orchestrator_plugin');
+
+// Create an instance of the API class
+var api = new OrchestratorPlugin.DefaultApi()
+var sourceId = sourceId_example; // {String} 
+var instanceId = instanceId_example; // {String} 
+
+var callback = function(error, data, response) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log('API called successfully. Returned data: ' + data);
+  }
+};
+api.getGatewayInstance(sourceId, instanceId, callback);
+</code></pre>
+                            </div>
+
+                            <!--<div class="tab-pane" id="examples-Default-getGatewayInstance-0-angular">
+              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+            </div>-->
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-csharp">
+                              <pre class="prettyprint"><code class="language-cs">using System;
+using System.Diagnostics;
+using Org.OpenAPITools.Api;
+using Org.OpenAPITools.Client;
+using Org.OpenAPITools.Model;
+
+namespace Example
+{
+    public class getGatewayInstanceExample
+    {
+        public void main()
+        {
+
+            // Create an instance of the API class
+            var apiInstance = new DefaultApi();
+            var sourceId = sourceId_example;  // String |  (default to null)
+            var instanceId = instanceId_example;  // String |  (default to null)
+
+            try {
+                // Get OSL v2 Gateway instance metadata (prototype)
+                Object result = apiInstance.getGatewayInstance(sourceId, instanceId);
+                Debug.WriteLine(result);
+            } catch (Exception e) {
+                Debug.Print("Exception when calling DefaultApi.getGatewayInstance: " + e.Message );
+            }
+        }
+    }
+}
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-php">
+                              <pre class="prettyprint"><code class="language-php"><&#63;php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+// Create an instance of the API class
+$api_instance = new OpenAPITools\Client\Api\DefaultApi();
+$sourceId = sourceId_example; // String | 
+$instanceId = instanceId_example; // String | 
+
+try {
+    $result = $api_instance->getGatewayInstance($sourceId, $instanceId);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling DefaultApi->getGatewayInstance: ', $e->getMessage(), PHP_EOL;
+}
+?></code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-perl">
+                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
+use WWW::OPenAPIClient::Configuration;
+use WWW::OPenAPIClient::DefaultApi;
+
+# Create an instance of the API class
+my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
+my $sourceId = sourceId_example; # String | 
+my $instanceId = instanceId_example; # String | 
+
+eval {
+    my $result = $api_instance->getGatewayInstance(sourceId => $sourceId, instanceId => $instanceId);
+    print Dumper($result);
+};
+if ($@) {
+    warn "Exception when calling DefaultApi->getGatewayInstance: $@\n";
+}</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-python">
+                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
+import time
+import openapi_client
+from openapi_client.rest import ApiException
+from pprint import pprint
+
+# Create an instance of the API class
+api_instance = openapi_client.DefaultApi()
+sourceId = sourceId_example # String |  (default to null)
+instanceId = instanceId_example # String |  (default to null)
+
+try:
+    # Get OSL v2 Gateway instance metadata (prototype)
+    api_response = api_instance.get_gateway_instance(sourceId, instanceId)
+    pprint(api_response)
+except ApiException as e:
+    print("Exception when calling DefaultApi->getGatewayInstance: %s\n" % e)</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-getGatewayInstance-0-rust">
+                              <pre class="prettyprint"><code class="language-rust">extern crate DefaultApi;
+
+pub fn main() {
+    let sourceId = sourceId_example; // String
+    let instanceId = instanceId_example; // String
+
+    let mut context = DefaultApi::Context::default();
+    let result = client.getGatewayInstance(sourceId, instanceId, &context).wait();
+
+    println!("{:?}", result);
+}
+</code></pre>
+                            </div>
+                          </div>
+
+                          <h2>Scopes</h2>
+                          <table>
+                            
+                          </table>
+
+                          <h2>Parameters</h2>
+
+                            <div class="methodsubtabletitle">Path parameters</div>
+                            <table id="methodsubtable">
+                                <tr>
+                                  <th width="150px">Name</th>
+                                  <th>Description</th>
+                                </tr>
+                                  <tr><td style="width:150px;">sourceId*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayInstance_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                  <tr><td style="width:150px;">instanceId*</td>
+<td>
+
+
+    <div id="d2e199_getGatewayInstance_instanceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+
+
+
+
+                          <h2>Responses</h2>
+                            <h3 id="examples-Default-getGatewayInstance-title-200"></h3>
+                            <p id="examples-Default-getGatewayInstance-description-200" class="marked"></p>
+                            <script>
+                              var responseDefault200_description = `Success`;
+                              var responseDefault200_description_break = responseDefault200_description.indexOf('\n');
+                              if (responseDefault200_description_break == -1) {
+                                $("#examples-Default-getGatewayInstance-title-200").text("Status: 200 - " + responseDefault200_description);
+                              } else {
+                                $("#examples-Default-getGatewayInstance-title-200").text("Status: 200 - " + responseDefault200_description.substring(0, responseDefault200_description_break));
+                                $("#examples-Default-getGatewayInstance-description-200").html(responseDefault200_description.substring(responseDefault200_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-getGatewayInstance-200" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-getGatewayInstance-200-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-getGatewayInstance-200-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-getGatewayInstance-200-schema">
+                                  <div id="responses-Default-getGatewayInstance-schema-200" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-getGatewayInstance-200-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-getGatewayInstance-schema-200');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-getGatewayInstance-200-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-getGatewayInstance-title-500"></h3>
+                            <p id="examples-Default-getGatewayInstance-description-500" class="marked"></p>
+                            <script>
+                              var responseDefault500_description = `Error fetching Gateway instance`;
+                              var responseDefault500_description_break = responseDefault500_description.indexOf('\n');
+                              if (responseDefault500_description_break == -1) {
+                                $("#examples-Default-getGatewayInstance-title-500").text("Status: 500 - " + responseDefault500_description);
+                              } else {
+                                $("#examples-Default-getGatewayInstance-title-500").text("Status: 500 - " + responseDefault500_description.substring(0, responseDefault500_description_break));
+                                $("#examples-Default-getGatewayInstance-description-500").html(responseDefault500_description.substring(responseDefault500_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-getGatewayInstance-500" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-getGatewayInstance-500-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-getGatewayInstance-500-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-getGatewayInstance-500-schema">
+                                  <div id="responses-Default-getGatewayInstance-schema-500" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-getGatewayInstance-500-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-getGatewayInstance-schema-500');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-getGatewayInstance-500-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                        </article>
+                      </div>
+                      <hr>
                     <div id="api-Default-getInstanceById">
                       <article id="api-Default-getInstanceById-0" data-group="User" data-name="getInstanceById" data-version="0">
                         <div class="pull-left">
@@ -2561,7 +3608,7 @@ public class DefaultApiExample {
         // Create an instance of the API class
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
-        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
+        String sourceId = sourceId_example; // String | Data Index or Workflow Gateway source ID for the instance, when known
 
         try {
             ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId, sourceId);
@@ -2581,7 +3628,7 @@ public class DefaultApiExample {
 final api_instance = DefaultApi();
 
 final String instanceId = new String(); // String | ID of the workflow instance
-final String sourceId = new String(); // String | Data Index source ID for the instance, when known
+final String sourceId = new String(); // String | Data Index or Workflow Gateway source ID for the instance, when known
 
 try {
     final result = await api_instance.getInstanceById(instanceId, sourceId);
@@ -2600,7 +3647,7 @@ public class DefaultApiExample {
     public static void main(String[] args) {
         DefaultApi apiInstance = new DefaultApi();
         String instanceId = instanceId_example; // String | ID of the workflow instance
-        String sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
+        String sourceId = sourceId_example; // String | Data Index or Workflow Gateway source ID for the instance, when known
 
         try {
             ProcessInstanceDTO result = apiInstance.getInstanceById(instanceId, sourceId);
@@ -2622,7 +3669,7 @@ public class DefaultApiExample {
 // Create an instance of the API class
 DefaultApi *apiInstance = [[DefaultApi alloc] init];
 String *instanceId = instanceId_example; // ID of the workflow instance (default to null)
-String *sourceId = sourceId_example; // Data Index source ID for the instance, when known (optional) (default to null)
+String *sourceId = sourceId_example; // Data Index or Workflow Gateway source ID for the instance, when known (optional) (default to null)
 
 // Get Workflow Instance by ID
 [apiInstance getInstanceByIdWith:instanceId
@@ -2645,7 +3692,7 @@ String *sourceId = sourceId_example; // Data Index source ID for the instance, w
 var api = new OrchestratorPlugin.DefaultApi()
 var instanceId = instanceId_example; // {String} ID of the workflow instance
 var opts = {
-  'sourceId': sourceId_example // {String} Data Index source ID for the instance, when known
+  'sourceId': sourceId_example // {String} Data Index or Workflow Gateway source ID for the instance, when known
 };
 
 var callback = function(error, data, response) {
@@ -2679,7 +3726,7 @@ namespace Example
             // Create an instance of the API class
             var apiInstance = new DefaultApi();
             var instanceId = instanceId_example;  // String | ID of the workflow instance (default to null)
-            var sourceId = sourceId_example;  // String | Data Index source ID for the instance, when known (optional)  (default to null)
+            var sourceId = sourceId_example;  // String | Data Index or Workflow Gateway source ID for the instance, when known (optional)  (default to null)
 
             try {
                 // Get Workflow Instance by ID
@@ -2701,7 +3748,7 @@ require_once(__DIR__ . '/vendor/autoload.php');
 // Create an instance of the API class
 $api_instance = new OpenAPITools\Client\Api\DefaultApi();
 $instanceId = instanceId_example; // String | ID of the workflow instance
-$sourceId = sourceId_example; // String | Data Index source ID for the instance, when known
+$sourceId = sourceId_example; // String | Data Index or Workflow Gateway source ID for the instance, when known
 
 try {
     $result = $api_instance->getInstanceById($instanceId, $sourceId);
@@ -2720,7 +3767,7 @@ use WWW::OPenAPIClient::DefaultApi;
 # Create an instance of the API class
 my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
 my $instanceId = instanceId_example; # String | ID of the workflow instance
-my $sourceId = sourceId_example; # String | Data Index source ID for the instance, when known
+my $sourceId = sourceId_example; # String | Data Index or Workflow Gateway source ID for the instance, when known
 
 eval {
     my $result = $api_instance->getInstanceById(instanceId => $instanceId, sourceId => $sourceId);
@@ -2741,7 +3788,7 @@ from pprint import pprint
 # Create an instance of the API class
 api_instance = openapi_client.DefaultApi()
 instanceId = instanceId_example # String | ID of the workflow instance (default to null)
-sourceId = sourceId_example # String | Data Index source ID for the instance, when known (optional) (default to null)
+sourceId = sourceId_example # String | Data Index or Workflow Gateway source ID for the instance, when known (optional) (default to null)
 
 try:
     # Get Workflow Instance by ID
@@ -2826,7 +3873,7 @@ ID of the workflow instance
                 </span>
 
                     <div class="inner description marked">
-Data Index source ID for the instance, when known
+Data Index or Workflow Gateway source ID for the instance, when known
                     </div>
             </div>
         </div>
@@ -6993,6 +8040,1375 @@ $(document).ready(function() {
                                     </script>
                                   </div>
                                   <input id='responses-Default-getWorkflowsOverviewForEntity-500-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                        </article>
+                      </div>
+                      <hr>
+                    <div id="api-Default-listGatewayDefinitions">
+                      <article id="api-Default-listGatewayDefinitions-0" data-group="User" data-name="listGatewayDefinitions" data-version="0">
+                        <div class="pull-left">
+                          <h1>listGatewayDefinitions</h1>
+                          <p>List OSL v2 Gateway workflow definitions (prototype)</p>
+                        </div>
+                        <div class="pull-right"></div>
+                        <div class="clearfix"></div>
+                        <p></p>
+                        <p class="marked">Returns native OSL v2 workflow identity objects visible to the caller.</p>
+                        <p></p>
+                        <br />
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/v2/gateway/{sourceId}/definitions</span></code></pre>
+                        <p>
+                          <h3>Usage and SDK Samples</h3>
+                        </p>
+                        <ul class="nav nav-tabs nav-tabs-examples">
+                          <li class="active"><a href="#examples-Default-listGatewayDefinitions-0-curl">Curl</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-java">Java</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-dart">Dart</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-android">Android</a></li>
+                          <!--<li class=""><a href="#examples-Default-listGatewayDefinitions-0-groovy">Groovy</a></li>-->
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-objc">Obj-C</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-javascript">JavaScript</a></li>
+                          <!--<li class=""><a href="#examples-Default-listGatewayDefinitions-0-angular">Angular</a></li>-->
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-csharp">C#</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-php">PHP</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-perl">Perl</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-python">Python</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayDefinitions-0-rust">Rust</a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                          <div class="tab-pane active" id="examples-Default-listGatewayDefinitions-0-curl">
+                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
+ -H "Accept: application/json" \
+ "http://localhost/v2/gateway/{sourceId}/definitions"
+</code></pre>
+                          </div>
+                          <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-java">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
+import org.openapitools.client.auth.*;
+import org.openapitools.client.model.*;
+import org.openapitools.client.api.DefaultApi;
+
+import java.io.File;
+import java.util.*;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+
+        // Create an instance of the API class
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+
+        try {
+            array[listGatewayDefinitions_200_response_inner] result = apiInstance.listGatewayDefinitions(sourceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listGatewayDefinitions");
+            e.printStackTrace();
+        }
+    }
+}
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-dart">
+                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
+
+final api_instance = DefaultApi();
+
+final String sourceId = new String(); // String | 
+
+try {
+    final result = await api_instance.listGatewayDefinitions(sourceId);
+    print(result);
+} catch (e) {
+    print('Exception when calling DefaultApi->listGatewayDefinitions: $e\n');
+}
+
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-android">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.DefaultApi;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+
+        try {
+            array[listGatewayDefinitions_200_response_inner] result = apiInstance.listGatewayDefinitions(sourceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listGatewayDefinitions");
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+                          </div>
+  <!--
+  <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-groovy">
+  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+  </div> -->
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-objc">
+                              <pre class="prettyprint"><code class="language-cpp">
+
+// Create an instance of the API class
+DefaultApi *apiInstance = [[DefaultApi alloc] init];
+String *sourceId = sourceId_example; //  (default to null)
+
+// List OSL v2 Gateway workflow definitions (prototype)
+[apiInstance listGatewayDefinitionsWith:sourceId
+              completionHandler: ^(array[listGatewayDefinitions_200_response_inner] output, NSError* error) {
+    if (output) {
+        NSLog(@"%@", output);
+    }
+    if (error) {
+        NSLog(@"Error: %@", error);
+    }
+}];
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-javascript">
+                              <pre class="prettyprint"><code class="language-js">var OrchestratorPlugin = require('orchestrator_plugin');
+
+// Create an instance of the API class
+var api = new OrchestratorPlugin.DefaultApi()
+var sourceId = sourceId_example; // {String} 
+
+var callback = function(error, data, response) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log('API called successfully. Returned data: ' + data);
+  }
+};
+api.listGatewayDefinitions(sourceId, callback);
+</code></pre>
+                            </div>
+
+                            <!--<div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-angular">
+              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+            </div>-->
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-csharp">
+                              <pre class="prettyprint"><code class="language-cs">using System;
+using System.Diagnostics;
+using Org.OpenAPITools.Api;
+using Org.OpenAPITools.Client;
+using Org.OpenAPITools.Model;
+
+namespace Example
+{
+    public class listGatewayDefinitionsExample
+    {
+        public void main()
+        {
+
+            // Create an instance of the API class
+            var apiInstance = new DefaultApi();
+            var sourceId = sourceId_example;  // String |  (default to null)
+
+            try {
+                // List OSL v2 Gateway workflow definitions (prototype)
+                array[listGatewayDefinitions_200_response_inner] result = apiInstance.listGatewayDefinitions(sourceId);
+                Debug.WriteLine(result);
+            } catch (Exception e) {
+                Debug.Print("Exception when calling DefaultApi.listGatewayDefinitions: " + e.Message );
+            }
+        }
+    }
+}
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-php">
+                              <pre class="prettyprint"><code class="language-php"><&#63;php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+// Create an instance of the API class
+$api_instance = new OpenAPITools\Client\Api\DefaultApi();
+$sourceId = sourceId_example; // String | 
+
+try {
+    $result = $api_instance->listGatewayDefinitions($sourceId);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling DefaultApi->listGatewayDefinitions: ', $e->getMessage(), PHP_EOL;
+}
+?></code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-perl">
+                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
+use WWW::OPenAPIClient::Configuration;
+use WWW::OPenAPIClient::DefaultApi;
+
+# Create an instance of the API class
+my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
+my $sourceId = sourceId_example; # String | 
+
+eval {
+    my $result = $api_instance->listGatewayDefinitions(sourceId => $sourceId);
+    print Dumper($result);
+};
+if ($@) {
+    warn "Exception when calling DefaultApi->listGatewayDefinitions: $@\n";
+}</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-python">
+                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
+import time
+import openapi_client
+from openapi_client.rest import ApiException
+from pprint import pprint
+
+# Create an instance of the API class
+api_instance = openapi_client.DefaultApi()
+sourceId = sourceId_example # String |  (default to null)
+
+try:
+    # List OSL v2 Gateway workflow definitions (prototype)
+    api_response = api_instance.list_gateway_definitions(sourceId)
+    pprint(api_response)
+except ApiException as e:
+    print("Exception when calling DefaultApi->listGatewayDefinitions: %s\n" % e)</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayDefinitions-0-rust">
+                              <pre class="prettyprint"><code class="language-rust">extern crate DefaultApi;
+
+pub fn main() {
+    let sourceId = sourceId_example; // String
+
+    let mut context = DefaultApi::Context::default();
+    let result = client.listGatewayDefinitions(sourceId, &context).wait();
+
+    println!("{:?}", result);
+}
+</code></pre>
+                            </div>
+                          </div>
+
+                          <h2>Scopes</h2>
+                          <table>
+                            
+                          </table>
+
+                          <h2>Parameters</h2>
+
+                            <div class="methodsubtabletitle">Path parameters</div>
+                            <table id="methodsubtable">
+                                <tr>
+                                  <th width="150px">Name</th>
+                                  <th>Description</th>
+                                </tr>
+                                  <tr><td style="width:150px;">sourceId*</td>
+<td>
+
+
+    <div id="d2e199_listGatewayDefinitions_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+
+
+
+
+                          <h2>Responses</h2>
+                            <h3 id="examples-Default-listGatewayDefinitions-title-200"></h3>
+                            <p id="examples-Default-listGatewayDefinitions-description-200" class="marked"></p>
+                            <script>
+                              var responseDefault200_description = `Success`;
+                              var responseDefault200_description_break = responseDefault200_description.indexOf('\n');
+                              if (responseDefault200_description_break == -1) {
+                                $("#examples-Default-listGatewayDefinitions-title-200").text("Status: 200 - " + responseDefault200_description);
+                              } else {
+                                $("#examples-Default-listGatewayDefinitions-title-200").text("Status: 200 - " + responseDefault200_description.substring(0, responseDefault200_description_break));
+                                $("#examples-Default-listGatewayDefinitions-description-200").html(responseDefault200_description.substring(responseDefault200_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listGatewayDefinitions-200" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listGatewayDefinitions-200-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listGatewayDefinitions-200-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listGatewayDefinitions-200-schema">
+                                  <div id="responses-Default-listGatewayDefinitions-schema-200" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listGatewayDefinitions-200-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listGatewayDefinitions-schema-200');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listGatewayDefinitions-200-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-listGatewayDefinitions-title-500"></h3>
+                            <p id="examples-Default-listGatewayDefinitions-description-500" class="marked"></p>
+                            <script>
+                              var responseDefault500_description = `Error fetching Gateway definitions`;
+                              var responseDefault500_description_break = responseDefault500_description.indexOf('\n');
+                              if (responseDefault500_description_break == -1) {
+                                $("#examples-Default-listGatewayDefinitions-title-500").text("Status: 500 - " + responseDefault500_description);
+                              } else {
+                                $("#examples-Default-listGatewayDefinitions-title-500").text("Status: 500 - " + responseDefault500_description.substring(0, responseDefault500_description_break));
+                                $("#examples-Default-listGatewayDefinitions-description-500").html(responseDefault500_description.substring(responseDefault500_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listGatewayDefinitions-500" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listGatewayDefinitions-500-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listGatewayDefinitions-500-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listGatewayDefinitions-500-schema">
+                                  <div id="responses-Default-listGatewayDefinitions-schema-500" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listGatewayDefinitions-500-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listGatewayDefinitions-schema-500');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listGatewayDefinitions-500-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                        </article>
+                      </div>
+                      <hr>
+                    <div id="api-Default-listGatewayInstances">
+                      <article id="api-Default-listGatewayInstances-0" data-group="User" data-name="listGatewayInstances" data-version="0">
+                        <div class="pull-left">
+                          <h1>listGatewayInstances</h1>
+                          <p>List OSL v2 Gateway instance metadata (prototype)</p>
+                        </div>
+                        <div class="pull-right"></div>
+                        <div class="clearfix"></div>
+                        <p></p>
+                        <p class="marked">Queries the Gateway&#39;s instance endpoint and filters to workflow definitions visible to the caller.</p>
+                        <p></p>
+                        <br />
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/v2/gateway/{sourceId}/instances</span></code></pre>
+                        <p>
+                          <h3>Usage and SDK Samples</h3>
+                        </p>
+                        <ul class="nav nav-tabs nav-tabs-examples">
+                          <li class="active"><a href="#examples-Default-listGatewayInstances-0-curl">Curl</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-java">Java</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-dart">Dart</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-android">Android</a></li>
+                          <!--<li class=""><a href="#examples-Default-listGatewayInstances-0-groovy">Groovy</a></li>-->
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-objc">Obj-C</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-javascript">JavaScript</a></li>
+                          <!--<li class=""><a href="#examples-Default-listGatewayInstances-0-angular">Angular</a></li>-->
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-csharp">C#</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-php">PHP</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-perl">Perl</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-python">Python</a></li>
+                          <li class=""><a href="#examples-Default-listGatewayInstances-0-rust">Rust</a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                          <div class="tab-pane active" id="examples-Default-listGatewayInstances-0-curl">
+                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
+ -H "Accept: application/json" \
+ "http://localhost/v2/gateway/{sourceId}/instances"
+</code></pre>
+                          </div>
+                          <div class="tab-pane" id="examples-Default-listGatewayInstances-0-java">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
+import org.openapitools.client.auth.*;
+import org.openapitools.client.model.*;
+import org.openapitools.client.api.DefaultApi;
+
+import java.io.File;
+import java.util.*;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+
+        // Create an instance of the API class
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+
+        try {
+            array[listGatewayInstances_200_response_inner] result = apiInstance.listGatewayInstances(sourceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listGatewayInstances");
+            e.printStackTrace();
+        }
+    }
+}
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listGatewayInstances-0-dart">
+                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
+
+final api_instance = DefaultApi();
+
+final String sourceId = new String(); // String | 
+
+try {
+    final result = await api_instance.listGatewayInstances(sourceId);
+    print(result);
+} catch (e) {
+    print('Exception when calling DefaultApi->listGatewayInstances: $e\n');
+}
+
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listGatewayInstances-0-android">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.DefaultApi;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+
+        try {
+            array[listGatewayInstances_200_response_inner] result = apiInstance.listGatewayInstances(sourceId);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listGatewayInstances");
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+                          </div>
+  <!--
+  <div class="tab-pane" id="examples-Default-listGatewayInstances-0-groovy">
+  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+  </div> -->
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-objc">
+                              <pre class="prettyprint"><code class="language-cpp">
+
+// Create an instance of the API class
+DefaultApi *apiInstance = [[DefaultApi alloc] init];
+String *sourceId = sourceId_example; //  (default to null)
+
+// List OSL v2 Gateway instance metadata (prototype)
+[apiInstance listGatewayInstancesWith:sourceId
+              completionHandler: ^(array[listGatewayInstances_200_response_inner] output, NSError* error) {
+    if (output) {
+        NSLog(@"%@", output);
+    }
+    if (error) {
+        NSLog(@"Error: %@", error);
+    }
+}];
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-javascript">
+                              <pre class="prettyprint"><code class="language-js">var OrchestratorPlugin = require('orchestrator_plugin');
+
+// Create an instance of the API class
+var api = new OrchestratorPlugin.DefaultApi()
+var sourceId = sourceId_example; // {String} 
+
+var callback = function(error, data, response) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log('API called successfully. Returned data: ' + data);
+  }
+};
+api.listGatewayInstances(sourceId, callback);
+</code></pre>
+                            </div>
+
+                            <!--<div class="tab-pane" id="examples-Default-listGatewayInstances-0-angular">
+              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+            </div>-->
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-csharp">
+                              <pre class="prettyprint"><code class="language-cs">using System;
+using System.Diagnostics;
+using Org.OpenAPITools.Api;
+using Org.OpenAPITools.Client;
+using Org.OpenAPITools.Model;
+
+namespace Example
+{
+    public class listGatewayInstancesExample
+    {
+        public void main()
+        {
+
+            // Create an instance of the API class
+            var apiInstance = new DefaultApi();
+            var sourceId = sourceId_example;  // String |  (default to null)
+
+            try {
+                // List OSL v2 Gateway instance metadata (prototype)
+                array[listGatewayInstances_200_response_inner] result = apiInstance.listGatewayInstances(sourceId);
+                Debug.WriteLine(result);
+            } catch (Exception e) {
+                Debug.Print("Exception when calling DefaultApi.listGatewayInstances: " + e.Message );
+            }
+        }
+    }
+}
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-php">
+                              <pre class="prettyprint"><code class="language-php"><&#63;php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+// Create an instance of the API class
+$api_instance = new OpenAPITools\Client\Api\DefaultApi();
+$sourceId = sourceId_example; // String | 
+
+try {
+    $result = $api_instance->listGatewayInstances($sourceId);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling DefaultApi->listGatewayInstances: ', $e->getMessage(), PHP_EOL;
+}
+?></code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-perl">
+                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
+use WWW::OPenAPIClient::Configuration;
+use WWW::OPenAPIClient::DefaultApi;
+
+# Create an instance of the API class
+my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
+my $sourceId = sourceId_example; # String | 
+
+eval {
+    my $result = $api_instance->listGatewayInstances(sourceId => $sourceId);
+    print Dumper($result);
+};
+if ($@) {
+    warn "Exception when calling DefaultApi->listGatewayInstances: $@\n";
+}</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-python">
+                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
+import time
+import openapi_client
+from openapi_client.rest import ApiException
+from pprint import pprint
+
+# Create an instance of the API class
+api_instance = openapi_client.DefaultApi()
+sourceId = sourceId_example # String |  (default to null)
+
+try:
+    # List OSL v2 Gateway instance metadata (prototype)
+    api_response = api_instance.list_gateway_instances(sourceId)
+    pprint(api_response)
+except ApiException as e:
+    print("Exception when calling DefaultApi->listGatewayInstances: %s\n" % e)</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listGatewayInstances-0-rust">
+                              <pre class="prettyprint"><code class="language-rust">extern crate DefaultApi;
+
+pub fn main() {
+    let sourceId = sourceId_example; // String
+
+    let mut context = DefaultApi::Context::default();
+    let result = client.listGatewayInstances(sourceId, &context).wait();
+
+    println!("{:?}", result);
+}
+</code></pre>
+                            </div>
+                          </div>
+
+                          <h2>Scopes</h2>
+                          <table>
+                            
+                          </table>
+
+                          <h2>Parameters</h2>
+
+                            <div class="methodsubtabletitle">Path parameters</div>
+                            <table id="methodsubtable">
+                                <tr>
+                                  <th width="150px">Name</th>
+                                  <th>Description</th>
+                                </tr>
+                                  <tr><td style="width:150px;">sourceId*</td>
+<td>
+
+
+    <div id="d2e199_listGatewayInstances_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+
+
+
+
+                          <h2>Responses</h2>
+                            <h3 id="examples-Default-listGatewayInstances-title-200"></h3>
+                            <p id="examples-Default-listGatewayInstances-description-200" class="marked"></p>
+                            <script>
+                              var responseDefault200_description = `Success`;
+                              var responseDefault200_description_break = responseDefault200_description.indexOf('\n');
+                              if (responseDefault200_description_break == -1) {
+                                $("#examples-Default-listGatewayInstances-title-200").text("Status: 200 - " + responseDefault200_description);
+                              } else {
+                                $("#examples-Default-listGatewayInstances-title-200").text("Status: 200 - " + responseDefault200_description.substring(0, responseDefault200_description_break));
+                                $("#examples-Default-listGatewayInstances-description-200").html(responseDefault200_description.substring(responseDefault200_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listGatewayInstances-200" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listGatewayInstances-200-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listGatewayInstances-200-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listGatewayInstances-200-schema">
+                                  <div id="responses-Default-listGatewayInstances-schema-200" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listGatewayInstances-200-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listGatewayInstances-schema-200');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listGatewayInstances-200-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-listGatewayInstances-title-500"></h3>
+                            <p id="examples-Default-listGatewayInstances-description-500" class="marked"></p>
+                            <script>
+                              var responseDefault500_description = `Error fetching Gateway instances`;
+                              var responseDefault500_description_break = responseDefault500_description.indexOf('\n');
+                              if (responseDefault500_description_break == -1) {
+                                $("#examples-Default-listGatewayInstances-title-500").text("Status: 500 - " + responseDefault500_description);
+                              } else {
+                                $("#examples-Default-listGatewayInstances-title-500").text("Status: 500 - " + responseDefault500_description.substring(0, responseDefault500_description_break));
+                                $("#examples-Default-listGatewayInstances-description-500").html(responseDefault500_description.substring(responseDefault500_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listGatewayInstances-500" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listGatewayInstances-500-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listGatewayInstances-500-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listGatewayInstances-500-schema">
+                                  <div id="responses-Default-listGatewayInstances-schema-500" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listGatewayInstances-500-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listGatewayInstances-schema-500');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listGatewayInstances-500-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                        </article>
+                      </div>
+                      <hr>
+                    <div id="api-Default-listOslV2WorkflowOverviews">
+                      <article id="api-Default-listOslV2WorkflowOverviews-0" data-group="User" data-name="listOslV2WorkflowOverviews" data-version="0">
+                        <div class="pull-left">
+                          <h1>listOslV2WorkflowOverviews</h1>
+                          <p>List OSL v2 workflow overviews</p>
+                        </div>
+                        <div class="pull-right"></div>
+                        <div class="clearfix"></div>
+                        <p></p>
+                        <p class="marked">Returns configured Workflow Gateway definitions mapped to the Orchestrator workflow overview response shape.</p>
+                        <p></p>
+                        <br />
+                        <pre class="prettyprint language-html prettyprinted" data-type="get"><code><span class="pln">/v3/osl-v2/gateways/{sourceId}/workflows/overview</span></code></pre>
+                        <p>
+                          <h3>Usage and SDK Samples</h3>
+                        </p>
+                        <ul class="nav nav-tabs nav-tabs-examples">
+                          <li class="active"><a href="#examples-Default-listOslV2WorkflowOverviews-0-curl">Curl</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-java">Java</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-dart">Dart</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-android">Android</a></li>
+                          <!--<li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-groovy">Groovy</a></li>-->
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-objc">Obj-C</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-javascript">JavaScript</a></li>
+                          <!--<li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-angular">Angular</a></li>-->
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-csharp">C#</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-php">PHP</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-perl">Perl</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-python">Python</a></li>
+                          <li class=""><a href="#examples-Default-listOslV2WorkflowOverviews-0-rust">Rust</a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                          <div class="tab-pane active" id="examples-Default-listOslV2WorkflowOverviews-0-curl">
+                            <pre class="prettyprint"><code class="language-bsh">curl -X GET \
+ -H "Accept: application/json" \
+ "http://localhost/v3/osl-v2/gateways/{sourceId}/workflows/overview?offset=56&limit=56"
+</code></pre>
+                          </div>
+                          <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-java">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.*;
+import org.openapitools.client.auth.*;
+import org.openapitools.client.model.*;
+import org.openapitools.client.api.DefaultApi;
+
+import java.io.File;
+import java.util.*;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+
+        // Create an instance of the API class
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        Integer offset = 56; // Integer | 
+        Integer limit = 56; // Integer | 
+
+        try {
+            WorkflowOverviewListResultDTO result = apiInstance.listOslV2WorkflowOverviews(sourceId, offset, limit);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listOslV2WorkflowOverviews");
+            e.printStackTrace();
+        }
+    }
+}
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-dart">
+                            <pre class="prettyprint"><code class="language-dart">import 'package:openapi/api.dart';
+
+final api_instance = DefaultApi();
+
+final String sourceId = new String(); // String | 
+final Integer offset = new Integer(); // Integer | 
+final Integer limit = new Integer(); // Integer | 
+
+try {
+    final result = await api_instance.listOslV2WorkflowOverviews(sourceId, offset, limit);
+    print(result);
+} catch (e) {
+    print('Exception when calling DefaultApi->listOslV2WorkflowOverviews: $e\n');
+}
+
+</code></pre>
+                          </div>
+
+                          <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-android">
+                            <pre class="prettyprint"><code class="language-java">import org.openapitools.client.api.DefaultApi;
+
+public class DefaultApiExample {
+    public static void main(String[] args) {
+        DefaultApi apiInstance = new DefaultApi();
+        String sourceId = sourceId_example; // String | 
+        Integer offset = 56; // Integer | 
+        Integer limit = 56; // Integer | 
+
+        try {
+            WorkflowOverviewListResultDTO result = apiInstance.listOslV2WorkflowOverviews(sourceId, offset, limit);
+            System.out.println(result);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#listOslV2WorkflowOverviews");
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+                          </div>
+  <!--
+  <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-groovy">
+  <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+  </div> -->
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-objc">
+                              <pre class="prettyprint"><code class="language-cpp">
+
+// Create an instance of the API class
+DefaultApi *apiInstance = [[DefaultApi alloc] init];
+String *sourceId = sourceId_example; //  (default to null)
+Integer *offset = 56; //  (optional) (default to null)
+Integer *limit = 56; //  (optional) (default to null)
+
+// List OSL v2 workflow overviews
+[apiInstance listOslV2WorkflowOverviewsWith:sourceId
+    offset:offset
+    limit:limit
+              completionHandler: ^(WorkflowOverviewListResultDTO output, NSError* error) {
+    if (output) {
+        NSLog(@"%@", output);
+    }
+    if (error) {
+        NSLog(@"Error: %@", error);
+    }
+}];
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-javascript">
+                              <pre class="prettyprint"><code class="language-js">var OrchestratorPlugin = require('orchestrator_plugin');
+
+// Create an instance of the API class
+var api = new OrchestratorPlugin.DefaultApi()
+var sourceId = sourceId_example; // {String} 
+var opts = {
+  'offset': 56, // {Integer} 
+  'limit': 56 // {Integer} 
+};
+
+var callback = function(error, data, response) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log('API called successfully. Returned data: ' + data);
+  }
+};
+api.listOslV2WorkflowOverviews(sourceId, opts, callback);
+</code></pre>
+                            </div>
+
+                            <!--<div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-angular">
+              <pre class="prettyprint language-json prettyprinted" data-type="json"><code>Coming Soon!</code></pre>
+            </div>-->
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-csharp">
+                              <pre class="prettyprint"><code class="language-cs">using System;
+using System.Diagnostics;
+using Org.OpenAPITools.Api;
+using Org.OpenAPITools.Client;
+using Org.OpenAPITools.Model;
+
+namespace Example
+{
+    public class listOslV2WorkflowOverviewsExample
+    {
+        public void main()
+        {
+
+            // Create an instance of the API class
+            var apiInstance = new DefaultApi();
+            var sourceId = sourceId_example;  // String |  (default to null)
+            var offset = 56;  // Integer |  (optional)  (default to null)
+            var limit = 56;  // Integer |  (optional)  (default to null)
+
+            try {
+                // List OSL v2 workflow overviews
+                WorkflowOverviewListResultDTO result = apiInstance.listOslV2WorkflowOverviews(sourceId, offset, limit);
+                Debug.WriteLine(result);
+            } catch (Exception e) {
+                Debug.Print("Exception when calling DefaultApi.listOslV2WorkflowOverviews: " + e.Message );
+            }
+        }
+    }
+}
+</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-php">
+                              <pre class="prettyprint"><code class="language-php"><&#63;php
+require_once(__DIR__ . '/vendor/autoload.php');
+
+// Create an instance of the API class
+$api_instance = new OpenAPITools\Client\Api\DefaultApi();
+$sourceId = sourceId_example; // String | 
+$offset = 56; // Integer | 
+$limit = 56; // Integer | 
+
+try {
+    $result = $api_instance->listOslV2WorkflowOverviews($sourceId, $offset, $limit);
+    print_r($result);
+} catch (Exception $e) {
+    echo 'Exception when calling DefaultApi->listOslV2WorkflowOverviews: ', $e->getMessage(), PHP_EOL;
+}
+?></code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-perl">
+                              <pre class="prettyprint"><code class="language-perl">use Data::Dumper;
+use WWW::OPenAPIClient::Configuration;
+use WWW::OPenAPIClient::DefaultApi;
+
+# Create an instance of the API class
+my $api_instance = WWW::OPenAPIClient::DefaultApi->new();
+my $sourceId = sourceId_example; # String | 
+my $offset = 56; # Integer | 
+my $limit = 56; # Integer | 
+
+eval {
+    my $result = $api_instance->listOslV2WorkflowOverviews(sourceId => $sourceId, offset => $offset, limit => $limit);
+    print Dumper($result);
+};
+if ($@) {
+    warn "Exception when calling DefaultApi->listOslV2WorkflowOverviews: $@\n";
+}</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-python">
+                              <pre class="prettyprint"><code class="language-python">from __future__ import print_statement
+import time
+import openapi_client
+from openapi_client.rest import ApiException
+from pprint import pprint
+
+# Create an instance of the API class
+api_instance = openapi_client.DefaultApi()
+sourceId = sourceId_example # String |  (default to null)
+offset = 56 # Integer |  (optional) (default to null)
+limit = 56 # Integer |  (optional) (default to null)
+
+try:
+    # List OSL v2 workflow overviews
+    api_response = api_instance.list_osl_v2_workflow_overviews(sourceId, offset=offset, limit=limit)
+    pprint(api_response)
+except ApiException as e:
+    print("Exception when calling DefaultApi->listOslV2WorkflowOverviews: %s\n" % e)</code></pre>
+                            </div>
+
+                            <div class="tab-pane" id="examples-Default-listOslV2WorkflowOverviews-0-rust">
+                              <pre class="prettyprint"><code class="language-rust">extern crate DefaultApi;
+
+pub fn main() {
+    let sourceId = sourceId_example; // String
+    let offset = 56; // Integer
+    let limit = 56; // Integer
+
+    let mut context = DefaultApi::Context::default();
+    let result = client.listOslV2WorkflowOverviews(sourceId, offset, limit, &context).wait();
+
+    println!("{:?}", result);
+}
+</code></pre>
+                            </div>
+                          </div>
+
+                          <h2>Scopes</h2>
+                          <table>
+                            
+                          </table>
+
+                          <h2>Parameters</h2>
+
+                            <div class="methodsubtabletitle">Path parameters</div>
+                            <table id="methodsubtable">
+                                <tr>
+                                  <th width="150px">Name</th>
+                                  <th>Description</th>
+                                </tr>
+                                  <tr><td style="width:150px;">sourceId*</td>
+<td>
+
+
+    <div id="d2e199_listOslV2WorkflowOverviews_sourceId">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    String
+                </span>
+
+            </div>
+                <div class="inner required">
+                    Required
+                </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+
+
+
+                            <div class="methodsubtabletitle">Query parameters</div>
+                            <table id="methodsubtable">
+                              <tr>
+                                <th width="150px">Name</th>
+                                <th>Description</th>
+                              </tr>
+                                <tr><td style="width:150px;">offset</td>
+<td>
+
+
+    <div id="d2e199_listOslV2WorkflowOverviews_offset">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    Integer
+                </span>
+
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                                <tr><td style="width:150px;">limit</td>
+<td>
+
+
+    <div id="d2e199_listOslV2WorkflowOverviews_limit">
+        <div class="json-schema-view">
+            <div class="primitive">
+                <span class="type">
+                    Integer
+                </span>
+
+            </div>
+        </div>
+    </div>
+</td>
+</tr>
+
+                            </table>
+
+                          <h2>Responses</h2>
+                            <h3 id="examples-Default-listOslV2WorkflowOverviews-title-200"></h3>
+                            <p id="examples-Default-listOslV2WorkflowOverviews-description-200" class="marked"></p>
+                            <script>
+                              var responseDefault200_description = `Success`;
+                              var responseDefault200_description_break = responseDefault200_description.indexOf('\n');
+                              if (responseDefault200_description_break == -1) {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-200").text("Status: 200 - " + responseDefault200_description);
+                              } else {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-200").text("Status: 200 - " + responseDefault200_description.substring(0, responseDefault200_description_break));
+                                $("#examples-Default-listOslV2WorkflowOverviews-description-200").html(responseDefault200_description.substring(responseDefault200_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listOslV2WorkflowOverviews-200" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listOslV2WorkflowOverviews-200-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listOslV2WorkflowOverviews-200-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listOslV2WorkflowOverviews-200-schema">
+                                  <div id="responses-Default-listOslV2WorkflowOverviews-schema-200" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listOslV2WorkflowOverviews-200-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listOslV2WorkflowOverviews-schema-200');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listOslV2WorkflowOverviews-200-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-listOslV2WorkflowOverviews-title-400"></h3>
+                            <p id="examples-Default-listOslV2WorkflowOverviews-description-400" class="marked"></p>
+                            <script>
+                              var responseDefault400_description = `The source contains workflow names that cannot be represented uniquely by the current overview contract`;
+                              var responseDefault400_description_break = responseDefault400_description.indexOf('\n');
+                              if (responseDefault400_description_break == -1) {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-400").text("Status: 400 - " + responseDefault400_description);
+                              } else {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-400").text("Status: 400 - " + responseDefault400_description.substring(0, responseDefault400_description_break));
+                                $("#examples-Default-listOslV2WorkflowOverviews-description-400").html(responseDefault400_description.substring(responseDefault400_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listOslV2WorkflowOverviews-400" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listOslV2WorkflowOverviews-400-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listOslV2WorkflowOverviews-400-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listOslV2WorkflowOverviews-400-schema">
+                                  <div id="responses-Default-listOslV2WorkflowOverviews-schema-400" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listOslV2WorkflowOverviews-400-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listOslV2WorkflowOverviews-schema-400');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listOslV2WorkflowOverviews-400-schema-data' type='hidden' value=''></input>
+                                </div>
+                            </div>
+                            <h3 id="examples-Default-listOslV2WorkflowOverviews-title-500"></h3>
+                            <p id="examples-Default-listOslV2WorkflowOverviews-description-500" class="marked"></p>
+                            <script>
+                              var responseDefault500_description = `Error fetching OSL v2 workflow overviews`;
+                              var responseDefault500_description_break = responseDefault500_description.indexOf('\n');
+                              if (responseDefault500_description_break == -1) {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-500").text("Status: 500 - " + responseDefault500_description);
+                              } else {
+                                $("#examples-Default-listOslV2WorkflowOverviews-title-500").text("Status: 500 - " + responseDefault500_description.substring(0, responseDefault500_description_break));
+                                $("#examples-Default-listOslV2WorkflowOverviews-description-500").html(responseDefault500_description.substring(responseDefault500_description_break));
+                              }
+                            </script>
+
+
+                            <ul id="responses-detail-Default-listOslV2WorkflowOverviews-500" class="nav nav-tabs nav-tabs-examples" >
+                                <li class="active">
+                                  <a data-toggle="tab" href="#responses-Default-listOslV2WorkflowOverviews-500-schema">Schema</a>
+                                </li>
+
+
+
+
+                            </ul>
+
+
+                            <div class="tab-content" id="responses-Default-listOslV2WorkflowOverviews-500-wrapper" style='margin-bottom: 10px;'>
+                                <div class="tab-pane active" id="responses-Default-listOslV2WorkflowOverviews-500-schema">
+                                  <div id="responses-Default-listOslV2WorkflowOverviews-schema-500" class="exampleStyle">
+                                    <script>
+                                      $(document).ready(function() {
+                                        var schemaWrapper = ;
+                                        var schema = findNode('schema',schemaWrapper).schema;
+                                        if (!schema) {
+                                          schema = schemaWrapper.schema;
+                                        }
+                                        if (schema.$ref != null) {
+                                          schema = defsParser.$refs.get(schema.$ref);
+                                          Object.keys(schema.properties).forEach( (item) => {
+                                            if (schema.properties[item].$ref != null) {
+                                              schema.properties[item] = defsParser.$refs.get(schema.properties[item].$ref);
+                                            }
+                                          });
+                                        } else if (schema.items != null && schema.items.$ref != null) {
+                                            schema.items = defsParser.$refs.get(schema.items.$ref);
+                                        } else {
+                                          schemaWrapper.definitions = Object.assign({}, defs);
+                                          $RefParser.dereference(schemaWrapper).catch(function(err) {
+                                            console.log(err);
+                                          });
+                                        }
+
+                                        var view = new JSONSchemaView(schema, 3);
+                                        $('#responses-Default-listOslV2WorkflowOverviews-500-schema-data').val(JSON.stringify(schema));
+                                        var result = $('#responses-Default-listOslV2WorkflowOverviews-schema-500');
+                                        result.empty();
+                                        result.append(view.render());
+                                      });
+                                    </script>
+                                  </div>
+                                  <input id='responses-Default-listOslV2WorkflowOverviews-500-schema-data' type='hidden' value=''></input>
                                 </div>
                             </div>
                         </article>

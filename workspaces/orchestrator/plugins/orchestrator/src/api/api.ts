@@ -49,6 +49,7 @@ export interface OrchestratorApi {
     workflowId: string;
     parameters: JsonObject;
     authTokens: AuthToken[];
+    sourceId?: string;
     businessKey?: string;
     targetEntity?: string;
   }): Promise<AxiosResponse<ExecuteWorkflowResponseDTO>>;
@@ -78,6 +79,11 @@ export interface OrchestratorApi {
   listWorkflowOverviews(
     paginationInfo?: PaginationInfoDTO,
     filters?: Filter,
+  ): Promise<AxiosResponse<WorkflowOverviewListResultDTO>>;
+
+  listOslV2WorkflowOverviews(
+    sourceId: string,
+    paginationInfo?: PaginationInfoDTO,
   ): Promise<AxiosResponse<WorkflowOverviewListResultDTO>>;
 
   getWorkflowsOverviewForEntity(

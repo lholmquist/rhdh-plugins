@@ -104,6 +104,20 @@ export interface Config {
       oslVersion?: string;
     }>;
     /**
+     * OSL v2 Workflow Gateway sources. These are REST APIs, not Data Index
+     * GraphQL endpoints, and are queried through a separate client.
+     */
+    workflowGatewayServices?: Array<{
+      /** Stable identifier used to distinguish this Gateway source. */
+      id: string;
+      /** Display name for this Gateway source. */
+      name: string;
+      /** Base URL of the OSL v2 Workflow Gateway. */
+      url: string;
+      /** Optional longer explanation of the source. */
+      description?: string;
+    }>;
+    /**
      * Public values available to form widget templates through `rjsfConfig.<key>`.
      * Supports both flat strings and nested objects for organizing widget-specific parameters.
      * Values must be strings or objects - other types (numbers, booleans) will cause form errors.

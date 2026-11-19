@@ -369,6 +369,13 @@ describe('Router Authorization Tests', () => {
       data: {
         orchestrator: {
           dataIndexService: { url: 'http://localhost:8080' },
+          workflowGatewayServices: [
+            {
+              id: 'osl-v2',
+              name: 'OSL v2 Gateway',
+              url: 'http://localhost',
+            },
+          ],
         },
       },
     });
@@ -430,6 +437,209 @@ describe('Router Authorization Tests', () => {
 
     app = express();
     app.use(router);
+  });
+
+  describe('OSL v2 Workflow Gateway prototype', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('executes OSL v2 through the existing workflow execute endpoint', async () => {
+      mockPermissions.authorize.mockResolvedValue([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [
+            { namespace: 'default', name: 'yamlgreet', version: '1.0.0' },
+          ],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 202,
+          json: async () => ({
+            instanceId: 'gateway-instance-1',
+            status: 'RUNNING',
+          }),
+        } as Response);
+
+      const response = await request(app)
+        .post('/v2/workflows/yamlgreet/execute?sourceId=osl-v2')
+        .send({ inputData: { name: 'Codex' }, authTokens: [] });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ id: 'gateway-instance-1' });
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        'http://localhost/v1/definitions/',
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        'http://localhost/v1/runtime/default/yamlgreet/1.0.0',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{"name":"Codex"}',
+        },
+      );
+    });
+
+    it('serves Gateway metadata through the existing instance detail endpoint', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValue([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      mockPermissions.authorize.mockResolvedValue([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      const instance = {
+        id: 'gateway-instance-1',
+        namespace: 'default',
+        name: 'yamlgreet',
+        version: '1.0.0',
+        status: 'COMPLETED',
+        startedAt: '2026-11-18T12:00:00.000Z',
+        endedAt: '2026-11-18T12:00:01.000Z',
+      };
+      const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => instance,
+      } as Response);
+
+      const response = await request(app).get(
+        '/v2/workflows/instances/gateway-instance-1?sourceId=osl-v2',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        id: 'gateway-instance-1',
+        sourceId: 'osl-v2',
+        sourceName: 'OSL v2 Gateway',
+        version: '1.0.0',
+        processId: 'yamlgreet',
+        processName: 'yamlgreet',
+        state: 'COMPLETED',
+        start: '2026-11-18T12:00:00.000Z',
+        end: '2026-11-18T12:00:01.000Z',
+        duration: '0 hours, 0 minutes, 1 second',
+        nodes: [],
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost/v1/instances/gateway-instance-1',
+      );
+    });
+
+    it('lists authorized definitions and returns a full definition with inline schema', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValue([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      const definition = {
+        document: {
+          namespace: 'default',
+          name: 'yamlgreet',
+          version: '1.0.0',
+        },
+        input: { schema: { document: { type: 'object' } } },
+      };
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [
+            {
+              namespace: 'default',
+              name: 'yamlgreet',
+              version: '1.0.0',
+            },
+          ],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => definition,
+        } as Response);
+
+      const definitionsResponse = await request(app).get(
+        '/v2/gateway/osl-v2/definitions',
+      );
+      const definitionResponse = await request(app).get(
+        '/v2/gateway/osl-v2/definitions/default/yamlgreet/1.0.0',
+      );
+
+      expect(definitionsResponse.status).toBe(200);
+      expect(definitionsResponse.body).toEqual([
+        { namespace: 'default', name: 'yamlgreet', version: '1.0.0' },
+      ]);
+      expect(definitionResponse.status).toBe(200);
+      expect(definitionResponse.body).toEqual(definition);
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        'http://localhost/v1/definitions/',
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        'http://localhost/v1/definitions/default/yamlgreet/1.0.0',
+      );
+    });
+
+    it('lists and fetches Gateway instance metadata', async () => {
+      mockPermissions.authorizeConditional.mockResolvedValue([
+        { result: AuthorizeResult.ALLOW },
+      ]);
+      const instance = {
+        id: 'instance-1',
+        namespace: 'default',
+        name: 'yamlgreet',
+        version: '1.0.0',
+        status: 'COMPLETED',
+        startedAt: '2026-11-18T12:00:00Z',
+        endedAt: '2026-11-18T12:00:01Z',
+      };
+      const fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [
+            {
+              namespace: 'default',
+              name: 'yamlgreet',
+              version: '1.0.0',
+            },
+          ],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [instance],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => instance,
+        } as Response);
+
+      const listResponse = await request(app).get(
+        '/v2/gateway/osl-v2/instances',
+      );
+      const detailResponse = await request(app).get(
+        '/v2/gateway/osl-v2/instances/instance-1',
+      );
+
+      expect(listResponse.status).toBe(200);
+      expect(listResponse.body).toEqual([instance]);
+      expect(detailResponse.status).toBe(200);
+      expect(detailResponse.body).toEqual(instance);
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        'http://localhost/v1/definitions/',
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        'http://localhost/v1/instances',
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        3,
+        'http://localhost/v1/instances/instance-1',
+      );
+    });
   });
 
   describe('POST /v2/workflows/overview - Authorization Logic', () => {

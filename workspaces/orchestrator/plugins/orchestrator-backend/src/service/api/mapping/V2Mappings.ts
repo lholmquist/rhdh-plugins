@@ -36,6 +36,11 @@ import {
   type ProcessInstanceStatusDTO as ProcessInstanceStatusDTOType,
 } from '@red-hat-developer-hub/backstage-plugin-orchestrator-common';
 
+import type {
+  WorkflowGatewayDefinitionReference,
+  WorkflowGatewayInstance,
+} from '../../WorkflowGatewayService';
+
 // Mapping functions
 export function mapToWorkflowOverviewDTO(
   overview: WorkflowOverview,
@@ -58,6 +63,23 @@ export function mapToWorkflowOverviewDTO(
     availability: overview.availability,
     version: overview.version,
     workflowRunStats: overview.workflowRunStats,
+  };
+}
+
+export function mapGatewayDefinitionToWorkflowOverviewDTO(
+  definition: WorkflowGatewayDefinitionReference,
+  source: { id: string; name: string; description?: string },
+): WorkflowOverviewDTO {
+  return {
+    workflowId: definition.name,
+    name: definition.name,
+    version: definition.version,
+    // The Gateway returns a parsed JSON document; it does not preserve the
+    // original YAML-versus-JSON authoring format.
+    format: 'json',
+    sourceId: source.id,
+    sourceName: source.name,
+    sourceDescription: source.description,
   };
 }
 
@@ -139,6 +161,43 @@ export function mapToProcessInstanceDTO(
       ? getProcessInstancesStatusDTOFromString(processInstance.state)
       : undefined,
     nodes: processInstance.nodes.map(mapToNodeInstanceDTO),
+  };
+}
+
+export function mapGatewayInstanceToProcessInstanceDTO(
+  instance: WorkflowGatewayInstance,
+  sourceId: string,
+  sourceName: string,
+): ProcessInstanceDTO {
+  const state =
+    instance.status === 'RUNNING'
+      ? ProcessInstanceStatusDTO.Active
+      : getProcessInstancesStatusDTOFromString(instance.status);
+  const startDate = instance.startedAt
+    ? DateTime.fromISO(instance.startedAt, { setZone: true })
+    : undefined;
+  const endDate = instance.endedAt
+    ? DateTime.fromISO(instance.endedAt, { setZone: true })
+    : undefined;
+  const duration =
+    startDate?.isValid && endDate?.isValid
+      ? Duration.fromMillis(endDate.diff(startDate).toMillis())
+          .shiftTo('hours', 'minutes', 'seconds')
+          .toHuman({ unitDisplay: 'long' })
+      : undefined;
+
+  return {
+    id: instance.id,
+    sourceId,
+    sourceName,
+    version: instance.version,
+    processId: instance.name,
+    processName: instance.name,
+    state,
+    start: instance.startedAt,
+    end: instance.endedAt,
+    duration,
+    nodes: [],
   };
 }
 

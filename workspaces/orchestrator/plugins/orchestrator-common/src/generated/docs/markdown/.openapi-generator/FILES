@@ -36,4 +36,6 @@ Models/WorkflowResultDTO_outputs_inner_value.md
 Models/WorkflowRunStatsDTO.md
 Models/WorkflowRunStatusDTO.md
 Models/getWorkflowsOverviewForEntity_request.md
+Models/listGatewayDefinitions_200_response_inner.md
+Models/listGatewayInstances_200_response_inner.md
 README.md

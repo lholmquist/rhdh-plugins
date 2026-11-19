@@ -29,6 +29,9 @@ import { DataInputSchemaService } from './DataInputSchemaService';
 import { OrchestratorService } from './OrchestratorService';
 import { SonataFlowService } from './SonataFlowService';
 import { WorkflowCacheService } from './WorkflowCacheService';
+import { WorkflowGatewayService } from './WorkflowGatewayService';
+import { WorkflowGatewayServiceRegistry } from './WorkflowGatewayServiceRegistry';
+import type { WorkflowGatewaySourceConfig } from './WorkflowGatewayServiceRegistry';
 
 const MAX_DATA_INDEX_DESCRIPTION_LENGTH = 500;
 
@@ -99,9 +102,43 @@ export function readDataIndexServiceConfigs(
   ];
 }
 
+export function readWorkflowGatewayServiceConfigs(
+  config: Config,
+): WorkflowGatewaySourceConfig[] {
+  if (!config.has('orchestrator.workflowGatewayServices')) {
+    return [];
+  }
+
+  const services = config
+    .getConfigArray('orchestrator.workflowGatewayServices')
+    .map(serviceConfig => ({
+      id: serviceConfig.getString('id'),
+      name: serviceConfig.getString('name'),
+      url: serviceConfig.getString('url'),
+      description: serviceConfig.getOptionalString('description'),
+    }));
+
+  if (services.length === 0) {
+    throw new Error(
+      'orchestrator.workflowGatewayServices must contain at least one service.',
+    );
+  }
+
+  const serviceIds = new Set<string>();
+  for (const service of services) {
+    if (serviceIds.has(service.id)) {
+      throw new Error(`Duplicate Workflow Gateway source id: ${service.id}`);
+    }
+    serviceIds.add(service.id);
+  }
+
+  return services;
+}
+
 export interface PublicServices {
   dataInputSchemaService: DataInputSchemaService;
   orchestratorService: OrchestratorService;
+  workflowGatewayServiceRegistry: WorkflowGatewayServiceRegistry;
 }
 
 export function initPublicServices(
@@ -115,6 +152,12 @@ export function initPublicServices(
     dataIndexServiceConfigs.map(source => ({
       ...source,
       dataIndexService: new DataIndexService(source.url, logger),
+    })),
+  );
+  const workflowGatewayServiceRegistry = new WorkflowGatewayServiceRegistry(
+    readWorkflowGatewayServiceConfigs(config).map(source => ({
+      ...source,
+      workflowGatewayService: new WorkflowGatewayService(source.url),
     })),
   );
   const dataIndexService =
@@ -158,5 +201,6 @@ export function initPublicServices(
   return {
     orchestratorService,
     dataInputSchemaService,
+    workflowGatewayServiceRegistry,
   };
 }

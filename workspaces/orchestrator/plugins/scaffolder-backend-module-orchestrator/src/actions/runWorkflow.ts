@@ -75,6 +75,7 @@ export function createRunWorkflowAction(
             inputData: ctx.input.parameters,
             targetEntity,
           },
+          undefined,
           reqConfigOption,
         );
         // Link to the orchestrator workflows page

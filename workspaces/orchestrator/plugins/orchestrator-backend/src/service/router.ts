@@ -23,6 +23,7 @@ import {
   PermissionsService,
   UserInfoService,
 } from '@backstage/backend-plugin-api';
+import { InputError, NotFoundError } from '@backstage/errors';
 import {
   BasicPermission,
   PolicyDecision,
@@ -50,6 +51,10 @@ import {
 
 import { RouterOptions } from '../routerWrapper';
 import { buildPagination } from '../types/pagination';
+import {
+  mapGatewayDefinitionToWorkflowOverviewDTO,
+  mapGatewayInstanceToProcessInstanceDTO,
+} from './api/mapping/V2Mappings';
 import { V2 } from './api/v2';
 import { PublicServices } from './initPublicServices';
 import { OrchestratorService } from './OrchestratorService';
@@ -298,6 +303,275 @@ function setupInternalRoutes(
     }
   }
 
+  routerApi.openApiBackend.register(
+    'listOslV2WorkflowOverviews',
+    async (c, req, res: express.Response, next) => {
+      const sourceId = c.request.params.sourceId as string;
+      const auditEvent = await auditor.createEvent({
+        eventId: 'list-osl-v2-workflow-overviews',
+        request: req,
+        meta: { sourceId },
+      });
+
+      try {
+        const source =
+          services.workflowGatewayServiceRegistry.getSource(sourceId);
+        const definitions =
+          await source.workflowGatewayService.listDefinitions();
+        const authorizedReferences = await filterAuthorizedWorkflowReferences(
+          req,
+          permissions,
+          httpAuth,
+          definitions.map(definition => ({
+            sourceId,
+            definitionId: definition.name,
+          })),
+          conditionTransformer,
+          logger,
+        );
+        const allowedNames = new Set(
+          authorizedReferences.map(reference => reference.definitionId),
+        );
+        const allowedDefinitions = definitions
+          .filter(definition => allowedNames.has(definition.name))
+          .sort(
+            (left, right) =>
+              left.name.localeCompare(right.name) ||
+              left.namespace.localeCompare(right.namespace) ||
+              left.version.localeCompare(right.version),
+          );
+
+        const seenNames = new Set<string>();
+        for (const definition of allowedDefinitions) {
+          if (seenNames.has(definition.name)) {
+            throw new InputError(
+              `Workflow name "${definition.name}" is ambiguous in OSL v2 source "${sourceId}"; the current overview contract identifies workflows by name.`,
+            );
+          }
+          seenNames.add(definition.name);
+        }
+
+        const offset = Math.max(0, Number(req.query.offset ?? 0) || 0);
+        const limit =
+          req.query.limit === undefined
+            ? undefined
+            : Math.max(0, Number(req.query.limit));
+        const overviews = allowedDefinitions.map(definition =>
+          mapGatewayDefinitionToWorkflowOverviewDTO(definition, source),
+        );
+        const paginatedOverviews =
+          limit === undefined
+            ? overviews.slice(offset)
+            : overviews.slice(offset, offset + limit);
+
+        auditEvent.success({
+          meta: { workflowsCount: paginatedOverviews.length },
+        });
+        res.status(200).json({
+          overviews: paginatedOverviews,
+          paginationInfo: {
+            pageSize: limit ?? paginatedOverviews.length,
+            offset,
+          },
+        });
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
+  routerApi.openApiBackend.register(
+    'listGatewayDefinitions',
+    async (c, req, res: express.Response, next) => {
+      const sourceId = c.request.params.sourceId as string;
+      const auditEvent = await auditor.createEvent({
+        eventId: 'list-gateway-definitions',
+        request: req,
+        meta: { sourceId },
+      });
+
+      try {
+        const source =
+          services.workflowGatewayServiceRegistry.getSource(sourceId);
+        const definitions =
+          await source.workflowGatewayService.listDefinitions();
+        const authorizedReferences = await filterAuthorizedWorkflowReferences(
+          req,
+          permissions,
+          httpAuth,
+          definitions.map(definition => ({
+            sourceId,
+            definitionId: definition.name,
+          })),
+          conditionTransformer,
+          logger,
+        );
+        const allowedNames = new Set(
+          authorizedReferences.map(reference => reference.definitionId),
+        );
+        const result = definitions.filter(definition =>
+          allowedNames.has(definition.name),
+        );
+        auditEvent.success({ meta: { definitionsCount: result.length } });
+        res.status(200).json(result);
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
+  routerApi.openApiBackend.register(
+    'getGatewayDefinition',
+    async (c, req, res: express.Response, next) => {
+      const { sourceId, namespace, name, version } = c.request.params as {
+        sourceId: string;
+        namespace: string;
+        name: string;
+        version: string;
+      };
+      const auditEvent = await auditor.createEvent({
+        eventId: 'get-gateway-definition',
+        request: req,
+        meta: { sourceId, namespace, name, version },
+      });
+
+      try {
+        const decision = await authorize(
+          req,
+          orchestratorWorkflowPermission,
+          permissions,
+          httpAuth,
+        );
+        await assertWorkflowAccess(
+          req,
+          decision,
+          name,
+          orchestratorWorkflowPermission,
+          auditEvent,
+          sourceId,
+        );
+        const definition = await services.workflowGatewayServiceRegistry
+          .getSource(sourceId)
+          .workflowGatewayService.getDefinition({ namespace, name, version });
+        auditEvent.success();
+        res.status(200).json(definition);
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
+  routerApi.openApiBackend.register(
+    'listGatewayInstances',
+    async (c, req, res: express.Response, next) => {
+      const sourceId = c.request.params.sourceId as string;
+      const auditEvent = await auditor.createEvent({
+        eventId: 'list-gateway-instances',
+        request: req,
+        meta: { sourceId },
+      });
+
+      try {
+        const source =
+          services.workflowGatewayServiceRegistry.getSource(sourceId);
+        const definitions =
+          await source.workflowGatewayService.listDefinitions();
+        const authorizedReferences = await filterAuthorizedWorkflowReferences(
+          req,
+          permissions,
+          httpAuth,
+          definitions.map(definition => ({
+            sourceId,
+            definitionId: definition.name,
+          })),
+          conditionTransformer,
+          logger,
+        );
+        const allowedNames = new Set(
+          authorizedReferences.map(reference => reference.definitionId),
+        );
+        const allowedDefinitions = new Set(
+          definitions
+            .filter(definition => allowedNames.has(definition.name))
+            .map(
+              definition =>
+                `${definition.namespace}/${definition.name}/${definition.version}`,
+            ),
+        );
+        const instances = await source.workflowGatewayService.listInstances();
+        const result = instances
+          .filter(instance =>
+            allowedDefinitions.has(
+              `${instance.namespace}/${instance.name}/${instance.version}`,
+            ),
+          )
+          .map(instance => ({
+            id: instance.id,
+            namespace: instance.namespace,
+            name: instance.name,
+            version: instance.version,
+            status: instance.status,
+            startedAt: instance.startedAt,
+            endedAt: instance.endedAt,
+          }));
+        auditEvent.success({ meta: { instancesCount: result.length } });
+        res.status(200).json(result);
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
+  routerApi.openApiBackend.register(
+    'getGatewayInstance',
+    async (c, req, res: express.Response, next) => {
+      const sourceId = c.request.params.sourceId as string;
+      const instanceId = c.request.params.instanceId as string;
+      const auditEvent = await auditor.createEvent({
+        eventId: 'get-gateway-instance',
+        request: req,
+        meta: { sourceId, instanceId },
+      });
+
+      try {
+        const instance = await services.workflowGatewayServiceRegistry
+          .getSource(sourceId)
+          .workflowGatewayService.getInstance(instanceId);
+        const decision = await authorize(
+          req,
+          orchestratorWorkflowPermission,
+          permissions,
+          httpAuth,
+        );
+        await assertWorkflowAccess(
+          req,
+          decision,
+          instance.name,
+          orchestratorWorkflowPermission,
+          auditEvent,
+          sourceId,
+        );
+        auditEvent.success();
+        res.status(200).json({
+          id: instance.id,
+          namespace: instance.namespace,
+          name: instance.name,
+          version: instance.version,
+          status: instance.status,
+          startedAt: instance.startedAt,
+          endedAt: instance.endedAt,
+        });
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
   // v2
   routerApi.openApiBackend.register(
     'getWorkflowsOverviewForEntity',
@@ -422,6 +696,7 @@ function setupInternalRoutes(
     'executeWorkflow',
     async (c, req: express.Request, res: express.Response, next) => {
       const workflowId = c.request.params.workflowId as string;
+      const sourceId = c.request.query.sourceId as string | undefined;
       const credentials = await httpAuth.credentials(req);
       const token = req.headers.authorization?.split(' ')[1];
       const initiatorEntity = await workflowAuth.resolveInitiatorEntity(
@@ -434,6 +709,7 @@ function setupInternalRoutes(
         request: req,
         meta: {
           workflowId,
+          sourceId,
         },
       });
 
@@ -449,17 +725,63 @@ function setupInternalRoutes(
         workflowId,
         orchestratorWorkflowUsePermission,
         auditEvent,
+        sourceId,
       );
 
       const executeWorkflowRequestDTO = req.body;
+      const executionPromise =
+        sourceId === 'osl-v2'
+          ? (async () => {
+              const { inputData, authTokens, targetEntity } =
+                executeWorkflowRequestDTO ?? {};
+              if (inputData?.isEvent) {
+                throw new InputError(
+                  'Event-triggered OSL v2 execution is not supported by this prototype.',
+                );
+              }
+              if (authTokens?.length) {
+                throw new InputError(
+                  'Provider auth tokens are not supported by this OSL v2 execution prototype.',
+                );
+              }
+              if (targetEntity) {
+                throw new InputError(
+                  'Target entities are not supported by this OSL v2 execution prototype.',
+                );
+              }
 
-      return routerApi.v2
-        .executeWorkflow(
-          executeWorkflowRequestDTO,
-          workflowId,
-          initiatorEntity,
-          token,
-        )
+              const gatewayService =
+                services.workflowGatewayServiceRegistry.getSource(
+                  sourceId,
+                ).workflowGatewayService;
+              const matches = (await gatewayService.listDefinitions()).filter(
+                definition => definition.name === workflowId,
+              );
+              if (matches.length === 0) {
+                throw new NotFoundError(
+                  `Workflow "${workflowId}" was not found in OSL v2 source "${sourceId}".`,
+                );
+              }
+              if (matches.length > 1) {
+                throw new InputError(
+                  `Workflow "${workflowId}" has multiple OSL v2 versions; this prototype requires a unique workflow name.`,
+                );
+              }
+
+              const response = await gatewayService.executeWorkflow({
+                ...matches[0],
+                inputData: inputData ?? {},
+              });
+              return { id: response.instanceId };
+            })()
+          : routerApi.v2.executeWorkflow(
+              executeWorkflowRequestDTO,
+              workflowId,
+              initiatorEntity,
+              token,
+            );
+
+      return executionPromise
         .then(result => {
           auditEvent.success({ meta: { id: result.id } });
           return res.status(200).json(result);
@@ -881,14 +1203,25 @@ function setupInternalRoutes(
         meta: {
           actionType: 'by-id',
           instanceId,
+          sourceId,
         },
       });
 
       try {
-        const instance = await routerApi.v2.getInstanceById(
-          instanceId,
-          sourceId,
-        );
+        const instance =
+          sourceId === 'osl-v2'
+            ? await (async () => {
+                const source =
+                  services.workflowGatewayServiceRegistry.getSource(sourceId);
+                const gatewayInstance =
+                  await source.workflowGatewayService.getInstance(instanceId);
+                return mapGatewayInstanceToProcessInstanceDTO(
+                  gatewayInstance,
+                  source.id,
+                  source.name,
+                );
+              })()
+            : await routerApi.v2.getInstanceById(instanceId, sourceId);
 
         const workflowId = instance.processId;
 
