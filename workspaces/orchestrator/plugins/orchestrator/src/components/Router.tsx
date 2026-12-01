@@ -20,12 +20,16 @@ import {
   entityInstanceRouteRef,
   entityWorkflowRouteRef,
   executeWorkflowRouteRef,
+  oslV2ExecuteWorkflowRouteRef,
+  oslV2WorkflowRouteRef,
   workflowInstanceRouteRef,
   workflowRouteRef,
 } from '../routes';
 import { CatalogWorkflowPage } from './catalogComponents/CatalogWorkflowPage';
 import { ExecuteWorkflowPage } from './ExecuteWorkflowPage/ExecuteWorkflowPage';
 import { OrchestratorPage } from './OrchestratorPage/OrchestratorPage';
+import { OslV2ExecuteWorkflowPage } from './OslV2WorkflowPage/OslV2ExecuteWorkflowPage';
+import { OslV2WorkflowPage } from './OslV2WorkflowPage/OslV2WorkflowPage';
 import { WorkflowInstancePage } from './WorkflowInstancePage/WorkflowInstancePage';
 import { WorkflowPage } from './WorkflowPage/WorkflowPage';
 
@@ -33,6 +37,14 @@ export const Router = () => {
   return (
     // relative to orchestrator/
     <Routes>
+      <Route
+        path={oslV2ExecuteWorkflowRouteRef.path}
+        element={<OslV2ExecuteWorkflowPage />}
+      />
+      <Route
+        path={`${oslV2WorkflowRouteRef.path}/*`}
+        element={<OslV2WorkflowPage />}
+      />
       <Route path="/*" element={<OrchestratorPage />} />
       <Route path={`${workflowRouteRef.path}/*`} element={<WorkflowPage />} />
       <Route

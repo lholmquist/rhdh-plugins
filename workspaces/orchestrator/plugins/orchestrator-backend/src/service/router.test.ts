@@ -563,7 +563,7 @@ describe('Router Authorization Tests', () => {
         '/v2/gateway/osl-v2/definitions',
       );
       const definitionResponse = await request(app).get(
-        '/v2/gateway/osl-v2/definitions/default/yamlgreet/1.0.0',
+        '/v3/osl-v2/gateways/osl-v2/workflows/default/yamlgreet/1.0.0',
       );
 
       expect(definitionsResponse.status).toBe(200);

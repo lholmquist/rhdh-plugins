@@ -43,6 +43,8 @@ import {
   entityWorkflowRouteRef,
   executeWorkflowRouteRef,
   orchestratorRootRouteRef,
+  oslV2ExecuteWorkflowRouteRef,
+  oslV2WorkflowRouteRef,
   workflowInstanceRouteRef,
   workflowRouteRef,
   workflowRunsRouteRef,
@@ -151,6 +153,8 @@ export default createFrontendPlugin({
   ],
   routes: {
     root: orchestratorRootRouteRef,
+    oslV2Workflow: oslV2WorkflowRouteRef,
+    oslV2ExecuteWorkflow: oslV2ExecuteWorkflowRouteRef,
     workflow: workflowRouteRef,
     workflowRuns: workflowRunsRouteRef,
     workflowInstance: workflowInstanceRouteRef,

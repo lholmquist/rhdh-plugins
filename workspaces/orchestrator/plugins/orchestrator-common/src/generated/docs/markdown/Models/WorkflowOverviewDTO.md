@@ -9,6 +9,7 @@
 | **sourceDescription** | **String** | Optional description of the Data Index service | [optional] [default to null] |
 | **oslVersion** | **String** | Optional OSL version configured for the Data Index service | [optional] [default to null] |
 | **name** | **String** | Workflow name | [optional] [default to null] |
+| **namespace** | **String** | OSL v2 workflow namespace | [optional] [default to null] |
 | **format** | [**WorkflowFormatDTO**](WorkflowFormatDTO.md) |  | [default to null] |
 | **lastRunId** | **String** |  | [optional] [default to null] |
 | **lastTriggeredMs** | **BigDecimal** |  | [optional] [default to null] |

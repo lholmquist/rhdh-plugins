@@ -23,6 +23,7 @@ export const orchestratorMessages = {
     tabs: {
       workflows: 'Workflows',
       allRuns: 'All runs',
+      oslV2Workflows: 'OSL v2 workflows',
       workflowDetails: 'Workflow details',
       workflowRuns: 'Workflow runs',
     },
@@ -47,6 +48,8 @@ export const orchestratorMessages = {
       successRatio: 'Success ratio',
       workflowName: 'Workflow name',
       version: 'Version',
+      namespace: 'Namespace',
+      source: 'Source',
       entity: 'Entity',
       runBy: 'Run by',
     },
@@ -84,6 +87,9 @@ export const orchestratorMessages = {
     details: 'Details',
     definition: 'Workflow definition',
     inputSchema: 'Input schema',
+    oslV2SchemaReferenceNote:
+      'The definition does not include an inline schema document. The Gateway schema declaration is shown as returned; referenced schema content is not fetched.',
+    oslV2ExecutionStarted: 'Workflow execution started. Instance ID:',
     inputSchemaDescription:
       'Defines required data fields and validation for this workflow.',
     successRatio: 'Success ratio',
@@ -206,6 +212,11 @@ export const orchestratorMessages = {
     noDataAvailable: 'No data available',
     noVariablesFound: 'No variables found for this run.',
     noInputSchemaWorkflow: 'No input schema is defined for this workflow.',
+    oslV2NoInputSchema:
+      'No input schema is declared. This prototype will submit an empty input object.',
+    oslV2ExternalSchemaUnsupported:
+      'This workflow has no inline input schema document. Referenced schema documents are not loaded by this prototype.',
+    noOslV2Workflows: 'No OSL v2 workflows were found.',
     workflowInstanceNoInputs: 'The workflow instance has no inputs',
     missingJsonSchema: {
       title: 'Missing JSON Schema for Input Form',

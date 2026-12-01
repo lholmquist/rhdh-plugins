@@ -842,6 +842,12 @@ export interface WorkflowOverviewDTO {
      */
     'name'?: string;
     /**
+     * OSL v2 workflow namespace
+     * @type {string}
+     * @memberof WorkflowOverviewDTO
+     */
+    'namespace'?: string;
+    /**
      * 
      * @type {WorkflowFormatDTO}
      * @memberof WorkflowOverviewDTO
@@ -1181,6 +1187,58 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Starts the exact workflow definition identified by source, namespace, name, and version.
+         * @summary Execute an OSL v2 workflow through its Gateway
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {ExecuteWorkflowRequestDTO} executeWorkflowRequestDTO 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        executeOslV2Workflow: async (sourceId: string, namespace: string, name: string, version: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'sourceId' is not null or undefined
+            assertParamExists('executeOslV2Workflow', 'sourceId', sourceId)
+            // verify required parameter 'namespace' is not null or undefined
+            assertParamExists('executeOslV2Workflow', 'namespace', namespace)
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('executeOslV2Workflow', 'name', name)
+            // verify required parameter 'version' is not null or undefined
+            assertParamExists('executeOslV2Workflow', 'version', version)
+            // verify required parameter 'executeWorkflowRequestDTO' is not null or undefined
+            assertParamExists('executeOslV2Workflow', 'executeWorkflowRequestDTO', executeWorkflowRequestDTO)
+            const localVarPath = `/v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}/execute`
+                .replace(`{${"sourceId"}}`, encodeURIComponent(String(sourceId)))
+                .replace(`{${"namespace"}}`, encodeURIComponent(String(namespace)))
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)))
+                .replace(`{${"version"}}`, encodeURIComponent(String(version)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(executeWorkflowRequestDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Execute a workflow
          * @summary Execute a workflow
          * @param {string} workflowId ID of the workflow to execute
@@ -1219,52 +1277,6 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(executeWorkflowRequestDTO, localVarRequestOptions, configuration)
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         * Returns the Gateway definition document, including its inline input schema when present.
-         * @summary Get a native OSL v2 workflow definition (prototype)
-         * @param {string} sourceId 
-         * @param {string} namespace 
-         * @param {string} name 
-         * @param {string} version 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        getGatewayDefinition: async (sourceId: string, namespace: string, name: string, version: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'sourceId' is not null or undefined
-            assertParamExists('getGatewayDefinition', 'sourceId', sourceId)
-            // verify required parameter 'namespace' is not null or undefined
-            assertParamExists('getGatewayDefinition', 'namespace', namespace)
-            // verify required parameter 'name' is not null or undefined
-            assertParamExists('getGatewayDefinition', 'name', name)
-            // verify required parameter 'version' is not null or undefined
-            assertParamExists('getGatewayDefinition', 'version', version)
-            const localVarPath = `/v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version}`
-                .replace(`{${"sourceId"}}`, encodeURIComponent(String(sourceId)))
-                .replace(`{${"namespace"}}`, encodeURIComponent(String(namespace)))
-                .replace(`{${"name"}}`, encodeURIComponent(String(name)))
-                .replace(`{${"version"}}`, encodeURIComponent(String(version)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-
-    
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1376,6 +1388,52 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(searchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Returns the native Gateway definition, including its inline input schema or external schema reference.
+         * @summary Get an OSL v2 workflow definition
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getOslV2WorkflowDefinition: async (sourceId: string, namespace: string, name: string, version: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'sourceId' is not null or undefined
+            assertParamExists('getOslV2WorkflowDefinition', 'sourceId', sourceId)
+            // verify required parameter 'namespace' is not null or undefined
+            assertParamExists('getOslV2WorkflowDefinition', 'namespace', namespace)
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('getOslV2WorkflowDefinition', 'name', name)
+            // verify required parameter 'version' is not null or undefined
+            assertParamExists('getOslV2WorkflowDefinition', 'version', version)
+            const localVarPath = `/v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}`
+                .replace(`{${"sourceId"}}`, encodeURIComponent(String(sourceId)))
+                .replace(`{${"namespace"}}`, encodeURIComponent(String(namespace)))
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)))
+                .replace(`{${"version"}}`, encodeURIComponent(String(version)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1892,6 +1950,23 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Starts the exact workflow definition identified by source, namespace, name, and version.
+         * @summary Execute an OSL v2 workflow through its Gateway
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {ExecuteWorkflowRequestDTO} executeWorkflowRequestDTO 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async executeOslV2Workflow(sourceId: string, namespace: string, name: string, version: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ExecuteWorkflowResponseDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.executeOslV2Workflow(sourceId, namespace, name, version, executeWorkflowRequestDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.executeOslV2Workflow']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Execute a workflow
          * @summary Execute a workflow
          * @param {string} workflowId ID of the workflow to execute
@@ -1904,22 +1979,6 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.executeWorkflow']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
-         * Returns the Gateway definition document, including its inline input schema when present.
-         * @summary Get a native OSL v2 workflow definition (prototype)
-         * @param {string} sourceId 
-         * @param {string} namespace 
-         * @param {string} name 
-         * @param {string} version 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async getGatewayDefinition(sourceId: string, namespace: string, name: string, version: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<object>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getGatewayDefinition(sourceId, namespace, name, version, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DefaultApi.getGatewayDefinition']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -1961,6 +2020,22 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getInstances(searchRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getInstances']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Returns the native Gateway definition, including its inline input schema or external schema reference.
+         * @summary Get an OSL v2 workflow definition
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getOslV2WorkflowDefinition(sourceId: string, namespace: string, name: string, version: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<object>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getOslV2WorkflowDefinition(sourceId, namespace, name, version, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.getOslV2WorkflowDefinition']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -2157,6 +2232,20 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.abortWorkflow(instanceId, sourceId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Starts the exact workflow definition identified by source, namespace, name, and version.
+         * @summary Execute an OSL v2 workflow through its Gateway
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {ExecuteWorkflowRequestDTO} executeWorkflowRequestDTO 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        executeOslV2Workflow(sourceId: string, namespace: string, name: string, version: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, options?: any): AxiosPromise<ExecuteWorkflowResponseDTO> {
+            return localVarFp.executeOslV2Workflow(sourceId, namespace, name, version, executeWorkflowRequestDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Execute a workflow
          * @summary Execute a workflow
          * @param {string} workflowId ID of the workflow to execute
@@ -2167,19 +2256,6 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         executeWorkflow(workflowId: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, sourceId?: string, options?: any): AxiosPromise<ExecuteWorkflowResponseDTO> {
             return localVarFp.executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId, options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Returns the Gateway definition document, including its inline input schema when present.
-         * @summary Get a native OSL v2 workflow definition (prototype)
-         * @param {string} sourceId 
-         * @param {string} namespace 
-         * @param {string} name 
-         * @param {string} version 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        getGatewayDefinition(sourceId: string, namespace: string, name: string, version: string, options?: any): AxiosPromise<object> {
-            return localVarFp.getGatewayDefinition(sourceId, namespace, name, version, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -2212,6 +2288,19 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         getInstances(searchRequest?: SearchRequest, options?: any): AxiosPromise<ProcessInstanceListResultDTO> {
             return localVarFp.getInstances(searchRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Returns the native Gateway definition, including its inline input schema or external schema reference.
+         * @summary Get an OSL v2 workflow definition
+         * @param {string} sourceId 
+         * @param {string} namespace 
+         * @param {string} name 
+         * @param {string} version 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getOslV2WorkflowDefinition(sourceId: string, namespace: string, name: string, version: string, options?: any): AxiosPromise<object> {
+            return localVarFp.getOslV2WorkflowDefinition(sourceId, namespace, name, version, options).then((request) => request(axios, basePath));
         },
         /**
          * Get the workflow input schema. It defines the input fields of the workflow
@@ -2370,6 +2459,22 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Starts the exact workflow definition identified by source, namespace, name, and version.
+     * @summary Execute an OSL v2 workflow through its Gateway
+     * @param {string} sourceId 
+     * @param {string} namespace 
+     * @param {string} name 
+     * @param {string} version 
+     * @param {ExecuteWorkflowRequestDTO} executeWorkflowRequestDTO 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApi
+     */
+    public executeOslV2Workflow(sourceId: string, namespace: string, name: string, version: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).executeOslV2Workflow(sourceId, namespace, name, version, executeWorkflowRequestDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Execute a workflow
      * @summary Execute a workflow
      * @param {string} workflowId ID of the workflow to execute
@@ -2381,21 +2486,6 @@ export class DefaultApi extends BaseAPI {
      */
     public executeWorkflow(workflowId: string, executeWorkflowRequestDTO: ExecuteWorkflowRequestDTO, sourceId?: string, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).executeWorkflow(workflowId, executeWorkflowRequestDTO, sourceId, options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Returns the Gateway definition document, including its inline input schema when present.
-     * @summary Get a native OSL v2 workflow definition (prototype)
-     * @param {string} sourceId 
-     * @param {string} namespace 
-     * @param {string} name 
-     * @param {string} version 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof DefaultApi
-     */
-    public getGatewayDefinition(sourceId: string, namespace: string, name: string, version: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).getGatewayDefinition(sourceId, namespace, name, version, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -2434,6 +2524,21 @@ export class DefaultApi extends BaseAPI {
      */
     public getInstances(searchRequest?: SearchRequest, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).getInstances(searchRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Returns the native Gateway definition, including its inline input schema or external schema reference.
+     * @summary Get an OSL v2 workflow definition
+     * @param {string} sourceId 
+     * @param {string} namespace 
+     * @param {string} name 
+     * @param {string} version 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApi
+     */
+    public getOslV2WorkflowDefinition(sourceId: string, namespace: string, name: string, version: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getOslV2WorkflowDefinition(sourceId, namespace, name, version, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

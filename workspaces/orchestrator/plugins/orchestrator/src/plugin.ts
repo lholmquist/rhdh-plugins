@@ -23,7 +23,11 @@ import {
 } from '@backstage/core-plugin-api';
 
 import { orchestratorApiRef, OrchestratorClient } from './api';
-import { orchestratorRootRouteRef } from './routes';
+import {
+  orchestratorRootRouteRef,
+  oslV2ExecuteWorkflowRouteRef,
+  oslV2WorkflowRouteRef,
+} from './routes';
 
 /**
  * @public
@@ -48,6 +52,8 @@ export const orchestratorPlugin = createPlugin({
   ],
   routes: {
     root: orchestratorRootRouteRef,
+    oslV2Workflow: oslV2WorkflowRouteRef,
+    oslV2ExecuteWorkflow: oslV2ExecuteWorkflowRouteRef,
   },
 });
 

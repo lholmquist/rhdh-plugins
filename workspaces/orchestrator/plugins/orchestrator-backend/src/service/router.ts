@@ -423,7 +423,7 @@ function setupInternalRoutes(
   );
 
   routerApi.openApiBackend.register(
-    'getGatewayDefinition',
+    'getOslV2WorkflowDefinition',
     async (c, req, res: express.Response, next) => {
       const { sourceId, namespace, name, version } = c.request.params as {
         sourceId: string;
@@ -432,7 +432,7 @@ function setupInternalRoutes(
         version: string;
       };
       const auditEvent = await auditor.createEvent({
-        eventId: 'get-gateway-definition',
+        eventId: 'get-osl-v2-workflow-definition',
         request: req,
         meta: { sourceId, namespace, name, version },
       });
@@ -457,6 +457,71 @@ function setupInternalRoutes(
           .workflowGatewayService.getDefinition({ namespace, name, version });
         auditEvent.success();
         res.status(200).json(definition);
+      } catch (error) {
+        auditEvent.fail({ error });
+        next(error);
+      }
+    },
+  );
+
+  routerApi.openApiBackend.register(
+    'executeOslV2Workflow',
+    async (c, req, res: express.Response, next) => {
+      const { sourceId, namespace, name, version } = c.request.params as {
+        sourceId: string;
+        namespace: string;
+        name: string;
+        version: string;
+      };
+      const auditEvent = await auditor.createEvent({
+        eventId: 'execute-osl-v2-workflow',
+        request: req,
+        meta: { sourceId, namespace, name, version },
+      });
+
+      try {
+        const decision = await authorize(
+          req,
+          orchestratorWorkflowUsePermission,
+          permissions,
+          httpAuth,
+        );
+        await assertWorkflowAccess(
+          req,
+          decision,
+          name,
+          orchestratorWorkflowUsePermission,
+          auditEvent,
+          sourceId,
+        );
+
+        const { inputData, authTokens, targetEntity } = req.body ?? {};
+        if (inputData?.isEvent) {
+          throw new InputError(
+            'Event-triggered OSL v2 execution is not supported by this prototype.',
+          );
+        }
+        if (authTokens?.length) {
+          throw new InputError(
+            'Provider auth tokens are not supported by this OSL v2 execution prototype.',
+          );
+        }
+        if (targetEntity) {
+          throw new InputError(
+            'Target entities are not supported by this OSL v2 execution prototype.',
+          );
+        }
+
+        const response = await services.workflowGatewayServiceRegistry
+          .getSource(sourceId)
+          .workflowGatewayService.executeWorkflow({
+            namespace,
+            name,
+            version,
+            inputData: inputData ?? {},
+          });
+        auditEvent.success({ meta: { instanceId: response.instanceId } });
+        res.status(200).json({ id: response.instanceId });
       } catch (error) {
         auditEvent.fail({ error });
         next(error);

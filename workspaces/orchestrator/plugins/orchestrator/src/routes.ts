@@ -21,6 +21,19 @@ export const orchestratorRootRouteRef = createRouteRef({
 });
 
 // orchestrator page
+export const oslV2WorkflowRouteRef = createSubRouteRef({
+  id: 'orchestrator/osl-v2/workflows',
+  parent: orchestratorRootRouteRef,
+  path: '/osl-v2/workflows/:sourceId/:namespace/:name/:version',
+});
+
+export const oslV2ExecuteWorkflowRouteRef = createSubRouteRef({
+  id: 'orchestrator/osl-v2/workflows/execute',
+  parent: orchestratorRootRouteRef,
+  path: '/osl-v2/workflows/:sourceId/:namespace/:name/:version/execute',
+});
+
+// orchestrator page
 export const workflowInstancesRouteRef = createSubRouteRef({
   id: 'orchestrator/instances',
   parent: orchestratorRootRouteRef,

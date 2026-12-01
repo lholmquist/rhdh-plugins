@@ -101,6 +101,35 @@ export class OrchestratorClient implements OrchestratorApi {
     return this.baseUrl;
   }
 
+  async executeOslV2Workflow(args: {
+    sourceId: string;
+    namespace: string;
+    name: string;
+    version: string;
+    parameters: JsonObject;
+    authTokens: AuthToken[];
+  }): Promise<AxiosResponse<ExecuteWorkflowResponseDTO>> {
+    const defaultApi = await this.getDefaultAPI();
+    const reqConfigOption: AxiosRequestConfig =
+      await this.getDefaultReqConfig();
+    const requestBody: ExecuteWorkflowRequestDTO = {
+      inputData: args.parameters,
+      authTokens: args.authTokens,
+    };
+    try {
+      return await defaultApi.executeOslV2Workflow(
+        args.sourceId,
+        args.namespace,
+        args.name,
+        args.version,
+        requestBody,
+        reqConfigOption,
+      );
+    } catch (err) {
+      throw getError(err);
+    }
+  }
+
   async executeWorkflow(args: {
     workflowId: string;
     parameters: JsonObject;
@@ -222,6 +251,28 @@ export class OrchestratorClient implements OrchestratorApi {
         sourceId,
         paginationInfo?.offset,
         paginationInfo?.pageSize,
+        reqConfigOption,
+      );
+    } catch (err) {
+      throw getError(err);
+    }
+  }
+
+  async getOslV2WorkflowDefinition(
+    sourceId: string,
+    namespace: string,
+    name: string,
+    version: string,
+  ): Promise<AxiosResponse<object>> {
+    const defaultApi = await this.getDefaultAPI();
+    const reqConfigOption: AxiosRequestConfig =
+      await this.getDefaultReqConfig();
+    try {
+      return await defaultApi.getOslV2WorkflowDefinition(
+        sourceId,
+        namespace,
+        name,
+        version,
         reqConfigOption,
       );
     } catch (err) {

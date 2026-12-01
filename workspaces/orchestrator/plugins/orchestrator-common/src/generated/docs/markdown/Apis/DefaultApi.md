@@ -5,11 +5,12 @@ All URIs are relative to *http://localhost*
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
 | [**abortWorkflow**](DefaultApi.md#abortWorkflow) | **DELETE** /v2/workflows/instances/{instanceId}/abort | Abort a workflow instance |
+| [**executeOslV2Workflow**](DefaultApi.md#executeOslV2Workflow) | **POST** /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}/execute | Execute an OSL v2 workflow through its Gateway |
 | [**executeWorkflow**](DefaultApi.md#executeWorkflow) | **POST** /v2/workflows/{workflowId}/execute | Execute a workflow |
-| [**getGatewayDefinition**](DefaultApi.md#getGatewayDefinition) | **GET** /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version} | Get a native OSL v2 workflow definition (prototype) |
 | [**getGatewayInstance**](DefaultApi.md#getGatewayInstance) | **GET** /v2/gateway/{sourceId}/instances/{instanceId} | Get OSL v2 Gateway instance metadata (prototype) |
 | [**getInstanceById**](DefaultApi.md#getInstanceById) | **GET** /v2/workflows/instances/{instanceId} | Get Workflow Instance by ID |
 | [**getInstances**](DefaultApi.md#getInstances) | **POST** /v2/workflows/instances | Get instances |
+| [**getOslV2WorkflowDefinition**](DefaultApi.md#getOslV2WorkflowDefinition) | **GET** /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version} | Get an OSL v2 workflow definition |
 | [**getWorkflowInputSchemaById**](DefaultApi.md#getWorkflowInputSchemaById) | **GET** /v2/workflows/{workflowId}/inputSchema |  |
 | [**getWorkflowInstances**](DefaultApi.md#getWorkflowInstances) | **POST** /v2/workflows/{workflowId}/instances | Get instances for a specific workflow |
 | [**getWorkflowLogById**](DefaultApi.md#getWorkflowLogById) | **GET** /v2/workflows/instances/{instanceId}/logs |  |
@@ -53,6 +54,37 @@ No authorization required
 - **Content-Type**: Not defined
 - **Accept**: text/plain, application/json
 
+<a name="executeOslV2Workflow"></a>
+# **executeOslV2Workflow**
+> ExecuteWorkflowResponseDTO executeOslV2Workflow(sourceId, namespace, name, version, ExecuteWorkflowRequestDTO)
+
+Execute an OSL v2 workflow through its Gateway
+
+    Starts the exact workflow definition identified by source, namespace, name, and version.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+| **namespace** | **String**|  | [default to null] |
+| **name** | **String**|  | [default to null] |
+| **version** | **String**|  | [default to null] |
+| **ExecuteWorkflowRequestDTO** | [**ExecuteWorkflowRequestDTO**](../Models/ExecuteWorkflowRequestDTO.md)|  | |
+
+### Return type
+
+[**ExecuteWorkflowResponseDTO**](../Models/ExecuteWorkflowResponseDTO.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
 <a name="executeWorkflow"></a>
 # **executeWorkflow**
 > ExecuteWorkflowResponseDTO executeWorkflow(workflowId, ExecuteWorkflowRequestDTO, sourceId)
@@ -80,36 +112,6 @@ No authorization required
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: application/json
-
-<a name="getGatewayDefinition"></a>
-# **getGatewayDefinition**
-> Object getGatewayDefinition(sourceId, namespace, name, version)
-
-Get a native OSL v2 workflow definition (prototype)
-
-    Returns the Gateway definition document, including its inline input schema when present.
-
-### Parameters
-
-|Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **sourceId** | **String**|  | [default to null] |
-| **namespace** | **String**|  | [default to null] |
-| **name** | **String**|  | [default to null] |
-| **version** | **String**|  | [default to null] |
-
-### Return type
-
-**Object**
-
-### Authorization
-
-No authorization required
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
 - **Accept**: application/json
 
 <a name="getGatewayInstance"></a>
@@ -191,6 +193,36 @@ No authorization required
 ### HTTP request headers
 
 - **Content-Type**: application/json
+- **Accept**: application/json
+
+<a name="getOslV2WorkflowDefinition"></a>
+# **getOslV2WorkflowDefinition**
+> Object getOslV2WorkflowDefinition(sourceId, namespace, name, version)
+
+Get an OSL v2 workflow definition
+
+    Returns the native Gateway definition, including its inline input schema or external schema reference.
+
+### Parameters
+
+|Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **sourceId** | **String**|  | [default to null] |
+| **namespace** | **String**|  | [default to null] |
+| **name** | **String**|  | [default to null] |
+| **version** | **String**|  | [default to null] |
+
+### Return type
+
+**Object**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
 - **Accept**: application/json
 
 <a name="getWorkflowInputSchemaById"></a>

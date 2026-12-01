@@ -19,6 +19,7 @@ import { ReactElement, ReactNode, useMemo, useState } from 'react';
 import { TabbedLayout } from '@backstage/core-components';
 
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import CloudQueueIcon from '@mui/icons-material/CloudQueue';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlay';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -31,6 +32,7 @@ import { filterWorkflowOverviewsBySearch } from '../../utils/filterWorkflowOverv
 import { useIsDarkMode } from '../../utils/isDarkMode';
 import { translateMessage } from '../Trans';
 import { BaseOrchestratorPage } from '../ui/BaseOrchestratorPage';
+import { OslV2WorkflowsTabContent } from './OslV2WorkflowsTabContent';
 import { WorkflowRunsTabContent } from './WorkflowRunsTabContent';
 import { WorkflowsTabContent } from './WorkflowsTabContent';
 
@@ -121,6 +123,20 @@ export const OrchestratorPage = () => {
             }}
           >
             <WorkflowsTabContent search={search} onSearchChange={setSearch} />
+          </TabbedLayout.Route>
+          <TabbedLayout.Route
+            path="/osl-v2"
+            title={t('page.tabs.oslV2Workflows')}
+            tabProps={{
+              label: '',
+              icon: (
+                <TabLabel icon={<CloudQueueIcon {...TAB_ICON_PROPS} />}>
+                  {t('page.tabs.oslV2Workflows')}
+                </TabLabel>
+              ),
+            }}
+          >
+            <OslV2WorkflowsTabContent />
           </TabbedLayout.Route>
           <TabbedLayout.Route
             path={workflowInstancesRouteRef.path}

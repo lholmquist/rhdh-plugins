@@ -45,6 +45,15 @@ export interface OrchestratorApi {
     sourceId?: string,
   ): Promise<AxiosResponse<object>>;
 
+  executeOslV2Workflow(args: {
+    sourceId: string;
+    namespace: string;
+    name: string;
+    version: string;
+    parameters: JsonObject;
+    authTokens: AuthToken[];
+  }): Promise<AxiosResponse<ExecuteWorkflowResponseDTO>>;
+
   executeWorkflow(args: {
     workflowId: string;
     parameters: JsonObject;
@@ -85,6 +94,13 @@ export interface OrchestratorApi {
     sourceId: string,
     paginationInfo?: PaginationInfoDTO,
   ): Promise<AxiosResponse<WorkflowOverviewListResultDTO>>;
+
+  getOslV2WorkflowDefinition(
+    sourceId: string,
+    namespace: string,
+    name: string,
+    version: string,
+  ): Promise<AxiosResponse<object>>;
 
   getWorkflowsOverviewForEntity(
     targetEntity: string,

@@ -73,6 +73,7 @@ export function mapGatewayDefinitionToWorkflowOverviewDTO(
   return {
     workflowId: definition.name,
     name: definition.name,
+    namespace: definition.namespace,
     version: definition.version,
     // The Gateway returns a parsed JSON document; it does not preserve the
     // original YAML-versus-JSON authoring format.

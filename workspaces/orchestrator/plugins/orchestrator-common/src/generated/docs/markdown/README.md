@@ -8,11 +8,12 @@ All URIs are relative to *http://localhost*
 | Class | Method | HTTP request | Description |
 |------------ | ------------- | ------------- | -------------|
 | *DefaultApi* | [**abortWorkflow**](Apis/DefaultApi.md#abortworkflow) | **DELETE** /v2/workflows/instances/{instanceId}/abort | Abort a workflow instance |
+*DefaultApi* | [**executeOslV2Workflow**](Apis/DefaultApi.md#executeoslv2workflow) | **POST** /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}/execute | Execute an OSL v2 workflow through its Gateway |
 *DefaultApi* | [**executeWorkflow**](Apis/DefaultApi.md#executeworkflow) | **POST** /v2/workflows/{workflowId}/execute | Execute a workflow |
-*DefaultApi* | [**getGatewayDefinition**](Apis/DefaultApi.md#getgatewaydefinition) | **GET** /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version} | Get a native OSL v2 workflow definition (prototype) |
 *DefaultApi* | [**getGatewayInstance**](Apis/DefaultApi.md#getgatewayinstance) | **GET** /v2/gateway/{sourceId}/instances/{instanceId} | Get OSL v2 Gateway instance metadata (prototype) |
 *DefaultApi* | [**getInstanceById**](Apis/DefaultApi.md#getinstancebyid) | **GET** /v2/workflows/instances/{instanceId} | Get Workflow Instance by ID |
 *DefaultApi* | [**getInstances**](Apis/DefaultApi.md#getinstances) | **POST** /v2/workflows/instances | Get instances |
+*DefaultApi* | [**getOslV2WorkflowDefinition**](Apis/DefaultApi.md#getoslv2workflowdefinition) | **GET** /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version} | Get an OSL v2 workflow definition |
 *DefaultApi* | [**getWorkflowInputSchemaById**](Apis/DefaultApi.md#getworkflowinputschemabyid) | **GET** /v2/workflows/{workflowId}/inputSchema | Get the workflow input schema. It defines the input fields of the workflow |
 *DefaultApi* | [**getWorkflowInstances**](Apis/DefaultApi.md#getworkflowinstances) | **POST** /v2/workflows/{workflowId}/instances | Get instances for a specific workflow |
 *DefaultApi* | [**getWorkflowLogById**](Apis/DefaultApi.md#getworkflowlogbyid) | **GET** /v2/workflows/instances/{instanceId}/logs | Returns the log for a given workflow ID. |

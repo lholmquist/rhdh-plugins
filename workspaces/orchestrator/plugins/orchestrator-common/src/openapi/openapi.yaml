@@ -83,11 +83,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /v2/gateway/{sourceId}/definitions/{namespace}/{name}/{version}:
+  /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}:
     get:
-      operationId: getGatewayDefinition
-      summary: Get a native OSL v2 workflow definition (prototype)
-      description: Returns the Gateway definition document, including its inline input schema when present.
+      operationId: getOslV2WorkflowDefinition
+      summary: Get an OSL v2 workflow definition
+      description: Returns the native Gateway definition, including its inline input schema or external schema reference.
       parameters:
         - name: sourceId
           in: path
@@ -119,6 +119,57 @@ paths:
                 additionalProperties: true
         '500':
           description: Error fetching Gateway definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v3/osl-v2/gateways/{sourceId}/workflows/{namespace}/{name}/{version}/execute:
+    post:
+      operationId: executeOslV2Workflow
+      summary: Execute an OSL v2 workflow through its Gateway
+      description: Starts the exact workflow definition identified by source, namespace, name, and version.
+      parameters:
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteWorkflowRequestDTO'
+      responses:
+        '200':
+          description: Workflow execution started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecuteWorkflowResponseDTO'
+        '400':
+          description: Unsupported execution options or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Error executing OSL v2 workflow
           content:
             application/json:
               schema:
@@ -703,6 +754,9 @@ components:
           type: string
           description: Workflow name
           minLength: 1
+        namespace:
+          type: string
+          description: OSL v2 workflow namespace
         format:
           $ref: '#/components/schemas/WorkflowFormatDTO'
         lastRunId:
